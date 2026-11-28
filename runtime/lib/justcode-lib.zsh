@@ -609,12 +609,15 @@ df_http_message() {
 # ---------------------------------------------------------------- network
 df_url_hostport() { local r=${1#*://}; r=${r%%/*}; print -r -- ${r##*@} }
 
+# df_host_reachable <url>: true when a TCP connection to the URL's host and port opens.
+# Only "cannot resolve" (5, 6), "cannot connect" (7) and timeout (28) mean unreachable: a TLS
+# error on a plain-http port (35) or an empty reply (52) still proves the network path works.
 df_host_reachable() {
   local scheme=${1%%://*} hp=$(df_url_hostport $1) rc
   [[ $scheme == http(|s) ]] || scheme=https
   curl -q -s -o /dev/null --connect-timeout 5 --max-time 5 "$scheme://$hp/" 2>/dev/null
   rc=$?
-  (( rc == 0 || rc == 51 || rc == 60 ))
+  (( rc != 5 && rc != 6 && rc != 7 && rc != 28 ))
 }
 
 df_host_needs_vpn() {

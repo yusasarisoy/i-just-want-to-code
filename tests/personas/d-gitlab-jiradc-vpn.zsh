@@ -46,6 +46,8 @@ t_has "ship -n saw the host come up" "$OUT" "✓ 127.0.0.1:$Q is reachable"
 t_eq "ship -n sends no writes" "$(p_writes)" ""
 t_has "plans the Jira DC move" "$OUT" "[dry-run] move ABC-123"
 t_has "plans the Tempo DC log" "$OUT" "[dry-run] log 1h on ABC-123, $today 10:00"
+p_run vpn status
+t_has "vpn status sees a plain-http VPN host once it is up" "$OUT" "✓ 127.0.0.1:$Q reachable"
 : >$SHIM_STATE/curl.argv
 p_run env JUSTCODE_SET="VPN_HOSTS=*.corp.example" vpn status
 t_has "vpn status probes a wildcard host like vpn watch" "$(<$SHIM_STATE/curl.argv)" "https://x.corp.example/"
