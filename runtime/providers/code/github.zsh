@@ -14,8 +14,10 @@ _gh_graphql() {
   df_http "$CODE_TOKEN_SECRET" bearer POST $url -H 'Content-Type: application/json' --data-binary "$1" || return 1
   [[ -z $(jq -r '.errors // empty' <<<$DF_HTTP_BODY) ]] || { df_err "$(jq -r '.errors[0].message' <<<$DF_HTTP_BODY)"; return 1 }
 }
+# Team reviewers read as "org/slug", the way DEFAULT_REVIEWERS names them.
 _gh_norm='{id:.number, url:.html_url, title, draft:(.draft // false), node_id,
-  reviewers:[.requested_reviewers[]?.login], merge_state:(.mergeable_state // "unknown"), body:(.body // "")}'
+  reviewers:([.requested_reviewers[]?.login] + [.requested_teams[]? | "\(.organization.login // "")/\(.slug)"]),
+  assignees:[.assignees[]?.login], merge_state:(.mergeable_state // "unknown"), body:(.body // "")}'
 
 code_repo_path() { df_repo_path }
 
@@ -63,14 +65,34 @@ code_set_draft() {
     '{query:("mutation($id:ID!){ \($m)(input:{pullRequestId:$id}){ clientMutationId } }"), variables:{id:$id}}')"
 }
 
+# Users by login; a team as "org/slug" (or "@org/slug") goes to team_reviewers.
 code_add_reviewers() {
   local id=$1 pr u; shift
   pr=$(_gh_pull $id) || return 1
-  local -a cur=(${(f)"$(jq -r '.reviewers[]' <<<$pr)"}) new=()
-  for u; do df_in_list $u $cur || new+=($u); done
-  (( ${#new} )) || return 0
+  local -a cur=(${(f)"$(jq -r '.reviewers[]' <<<$pr)"}) users=() teams=()
+  for u; do
+    u=${u#@}
+    df_in_list $u $cur && continue
+    [[ $u == */* ]] && teams+=(${u#*/}) || users+=($u)
+  done
+  (( ${#users} + ${#teams} )) || return 0
   _gh_json POST "/repos/$(code_repo_path)/pulls/$id/requested_reviewers" \
-    "$(jq -nc '{reviewers:$ARGS.positional}' --args $new)"
+    "$(jq -nc --argjson t "$(jq -nc '$ARGS.positional' --args $teams)" '{reviewers:$ARGS.positional, team_reviewers:$t}' --args $users)"
+}
+
+# Pull requests are issues for assignees; GitHub keeps the existing ones.
+code_add_assignees() {
+  local id=$1 pr u; shift
+  pr=$(_gh_pull $id) || return 1
+  local -a cur=(${(f)"$(jq -r '.assignees[]' <<<$pr)"}) new=()
+  for u; do u=${u#@}; df_in_list $u $cur || new+=($u); done
+  (( ${#new} )) || return 0
+  _gh_json POST "/repos/$(code_repo_path)/issues/$id/assignees" "$(jq -nc '{assignees:$ARGS.positional}' --args $new)" || return 1
+  # GitHub answers 201 and silently drops anyone who cannot be assigned.
+  cur=(${(f)"$(jq -r '.assignees[]?.login' <<<$DF_HTTP_BODY)"})
+  for u in $new; do
+    df_in_list $u $cur || { df_skip "github: '$u' cannot be assigned here (not a collaborator)"; DF_SKIPPED+=($u) }
+  done
 }
 
 # 0 = auto-merge set; 2 = would merge immediately (no merge call).

@@ -1,12 +1,14 @@
 # Code host provider: Bitbucket Cloud (REST 2.0).
 # Auth: basic, secret value "username:app-password" or "email:api-token".
-# Reviewers are Bitbucket account IDs. Labels and auto-merge are not supported.
+# Reviewers are workspace members by nickname, display name or account ID.
+# Labels, assignees and auto-merge are not supported.
 
 _bb_api() { print -r -- ${${CODE_API_URL:-https://api.bitbucket.org/2.0}%/} }
 _bb() { local m=$1 p=$2; shift 2; df_http "$CODE_TOKEN_SECRET" token-basic $m "$(_bb_api)$p" "$@" }
 _bb_json() { _bb $1 $2 -H 'Content-Type: application/json' --data-binary "$3" }
 _bb_norm='{id, url:.links.html.href, title, draft:(.draft // false), description:(.description // ""),
-  reviewers:[.reviewers[]? | (.account_id // .nickname)], merge_state:"unknown"}'
+  reviewers:[.reviewers[]? | (.nickname // .account_id)], reviewer_ids:[.reviewers[]? | .account_id // empty],
+  merge_state:"unknown"}'
 _bb_pr() { _bb GET "/repositories/$(code_repo_path)/pullrequests/$1" && jq -c "$_bb_norm" <<<$DF_HTTP_BODY }
 
 code_repo_path() { df_repo_path }
@@ -45,14 +47,41 @@ code_set_draft() {
     "$(jq -c --argjson d $([[ $2 == 1 ]] && print true || print false) '{title, draft:$d}' <<<$pr)"
 }
 
+# _bb_account <name>: REPLY = the account id of a workspace member, matched by
+# nickname or display name (case ignored); an account id ({uuid} or 557058:...)
+# is taken as it is. 0 = found, 2 = no such member, 1 = the request failed.
+_bb_account() {
+  local u=${1#@} ws=${$(code_repo_path)%%/*} page=1; REPLY=''
+  # An account id: "557058:<uuid>" today, 24 hex digits on older accounts.
+  [[ $u == *:* || $u == [0-9a-f](#c24) ]] && { REPLY=$u; return 0 }
+  # shortcut: reads at most 20 pages of 100 members; a larger workspace needs the account id itself.
+  while (( page <= 20 )); do
+    _bb GET "/workspaces/$ws/members?pagelen=100&page=$page" || return 1
+    REPLY=$(jq -r --arg u "${u:l}" 'first(.values[].user | select((.nickname // "" | ascii_downcase) == $u
+      or (.display_name // "" | ascii_downcase) == $u) | .account_id) // empty' <<<$DF_HTTP_BODY)
+    [[ -n $REPLY ]] && return 0
+    [[ -n $(jq -r '.next // empty' <<<$DF_HTTP_BODY) ]] || break
+    (( page++ ))
+  done
+  return 2
+}
+
 code_add_reviewers() {
-  local id=$1 pr; shift
+  local id=$1 pr u REPLY; shift
   pr=$(_bb_pr $id) || return 1
-  local -a cur=(${(f)"$(jq -r '.reviewers[]' <<<$pr)"}) all
-  all=(${(u)cur} $@); all=(${(u)all})
-  (( ${#all} > ${#cur} )) || return 0
+  local -a cur=(${(f)"$(jq -r '.reviewers[]' <<<$pr)"}) ids=(${(f)"$(jq -r '.reviewer_ids[]' <<<$pr)"})
+  local added=0
+  for u; do
+    df_in_list ${u#@} $cur && continue
+    _bb_account $u; case $? in
+      0) df_in_list $REPLY $ids || { ids+=($REPLY); added=1 } ;;
+      2) df_skip "bitbucket: no member '$u' in the workspace (nickname, display name or account id)"; DF_SKIPPED+=($u) ;;
+      *) return 1 ;;
+    esac
+  done
+  (( added )) || return 0
   _bb_json PUT "/repositories/$(code_repo_path)/pullrequests/$id" \
-    "$(jq -c '{title, reviewers:($ARGS.positional|map({account_id:.}))}' --args $all <<<$pr)"
+    "$(jq -c '{title, reviewers:($ARGS.positional|map({account_id:.}))}' --args $ids <<<$pr)"
 }
 
 code_auto_merge() { df_unsupported auto-merge bitbucket }

@@ -220,10 +220,15 @@ _ss_code() {
   local api=$DET_API
   [[ $CODE_PROVIDER != $DET_CODE ]] && api=''
   _sa_text CODE_API_URL "API URL (empty = derive from the remote)" "$api"
-  _sa_text CODE_USER "Your account name on the code host (the token must belong to it)"
+  _sa_text CODE_USER "Your username on the code host, as after @ in your profile (the token must belong to it)"
   _sa_secret CODE_TOKEN_SECRET "Code host token" $CODE_PROVIDER
   _sa_list TARGET_BRANCHES "Target branches"
-  _sa_list DEFAULT_REVIEWERS "Default reviewers"
+  case $CODE_PROVIDER in
+    github) _sa_list DEFAULT_REVIEWERS "Default reviewers: usernames, or org/team for a team" ;;
+    gitlab) _sa_list DEFAULT_REVIEWERS "Default reviewers: usernames as after @ (an employee number works if it is the username) or numeric user ids" ;;
+    *) _sa_list DEFAULT_REVIEWERS "Default reviewers: Bitbucket nicknames or display names" ;;
+  esac
+  [[ $CODE_PROVIDER == (github|gitlab) ]] && _sa_list DEFAULT_ASSIGNEES "Default assignees (your own username assigns every pull request to you)"
   _sa_choice MERGE_METHOD "Merge method for auto-merge" '' squash merge rebase
 }
 
@@ -245,12 +250,12 @@ _ss_time() {
   [[ $TIME_PROVIDER == none ]] && return
   [[ $TIME_PROVIDER == tempo-dc ]] && _sa_text TIME_URL "Jira base URL for Tempo" "$TRACKER_URL"
   case $TIME_PROVIDER in
-    tempo-cloud) _sa_text TIME_USER "Your Atlassian account ID" ;;
-    tempo-dc) _sa_text TIME_USER "Your Tempo worker key" ;;
+    tempo-cloud) _sa_text TIME_USER "Your Atlassian account ID (empty = read it from your Jira token)" ;;
+    tempo-dc) _sa_text TIME_USER "Your Tempo worker key (empty = read it from your token)" ;;
     clockify) _sa_text TIME_USER "Your Clockify user id (empty = token owner)" ;;
   esac
   _sa_secret TIME_TOKEN_SECRET "Time tracker token" $TIME_PROVIDER
-  [[ $TIME_PROVIDER == (toggl|clockify) ]] && _sa_text TIME_WORKSPACE "Workspace id"
+  [[ $TIME_PROVIDER == (toggl|clockify) ]] && _sa_text TIME_WORKSPACE "Workspace id (empty = your default workspace)"
   _sa_text DAY_TARGET_HOURS "Hours per workday"
 }
 

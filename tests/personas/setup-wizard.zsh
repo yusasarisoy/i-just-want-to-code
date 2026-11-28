@@ -28,7 +28,7 @@ print "persona E"
 p_repo https://github.com/alice/myapp.git feature/ABC-123-login
 p_secret justcode-code-token fake-secret-setup
 : >$HOME/.config/justcode/config && rm $HOME/.config/justcode/config
-print -l '' '' '' "$MOCK/github" alice '' '' '' '' none none '' '' '' '' '' '' '' '' '' '' '' >$T/answers-e
+print -l '' '' '' "$MOCK/github" alice '' '' '' '' '' none none '' '' '' '' '' '' '' '' '' '' '' >$T/answers-e
 pty_run $T/answers-e >$T/out-e 2>&1; rc=$?
 if (( rc == 99 )); then
   t_skip "setup E scripted run" "no usable script(1)"
@@ -47,7 +47,7 @@ rm -f $HOME/.config/justcode/config
 mkdir -p $T/work/MyApp.xcworkspace
 p_secret justcode-tracker-token fake-secret-setup
 p_secret justcode-slack-webhook "$MOCK/hooks/slack"
-print -l '' '' '' "$MOCK/github" alice '' '' bob '' \
+print -l '' '' '' "$MOCK/github" alice '' '' bob alice '' \
   jira-cloud "$MOCK/jira-cloud" alice@example.com '' '' '' '' \
   '' \
   '' '' '' '' '' '' \
@@ -64,7 +64,7 @@ else
 fi
 
 print "team layer"
-print -l '' "$MOCK/github" carol '' '' '' '' >$T/answers-t
+print -l '' "$MOCK/github" carol '' '' '' '' '' >$T/answers-t
 if (( rc != 99 )); then
   rm -f $HOME/.config/justcode/config
   pty_run $T/answers-t code --layer team >$T/out-t 2>&1
@@ -72,7 +72,7 @@ if (( rc != 99 )); then
   t_lacks "team file has no personal key" "$(<$T/work/.justcode)" CODE_USER
   t_has "team file got the team key" "$(<$T/work/.justcode)" "CODE_API_URL=$MOCK/github"
   t_has "global file got the personal key" "$(<$HOME/.config/justcode/config)" "CODE_USER=carol"
-  print -l '' "$MOCK/github/v3" carol '' '' '' '' >$T/answers-t2
+  print -l '' "$MOCK/github/v3" carol '' '' '' '' '' >$T/answers-t2
   pty_run $T/answers-t2 code --layer team >/dev/null 2>&1
   t_has "team file rewritten" "$(<$T/work/.justcode)" "CODE_API_URL=$MOCK/github/v3"
   t_eq "rewrite leaves no backup in the repo" "$(print -l $T/work/.justcode.bak*(N))" ""

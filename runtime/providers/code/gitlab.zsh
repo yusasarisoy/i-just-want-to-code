@@ -10,6 +10,7 @@ _gl() { local m=$1 p=$2; shift 2; df_http "$CODE_TOKEN_SECRET" header:PRIVATE-TO
 _gl_json() { _gl $1 $2 -H 'Content-Type: application/json' --data-binary "$3" }
 _gl_norm='{id:.iid, url:.web_url, title, draft:(.draft // .work_in_progress // false),
   reviewers:[.reviewers[]?.username], reviewer_ids:[.reviewers[]?.id],
+  assignees:[.assignees[]?.username], assignee_ids:[.assignees[]?.id],
   merge_state:(.detailed_merge_status // .merge_status // "unknown"),
   has_pipeline:(.head_pipeline != null), description:(.description // "")}'
 _gl_mr() { _gl GET "/projects/$(_gl_pid)/merge_requests/$1" && jq -c "$_gl_norm" <<<$DF_HTTP_BODY }
@@ -58,21 +59,41 @@ code_set_draft() {
   _gl_json PUT "/projects/$(_gl_pid)/merge_requests/$1" "$(jq -nc --arg t "$title" '{title:$t}')"
 }
 
-code_add_reviewers() {
-  local id=$1 mr u uid; shift
+# _gl_uid <name>: REPLY = the numeric user id of a username (an employee number
+# like 00726953 is a username too); a number no username matches is tried as a
+# user id. 0 = found, 2 = no such user, 1 = the request failed.
+_gl_uid() {
+  local u=${1#@}; REPLY=''
+  _gl GET "/users?username=$(df_urlencode $u)" || return 1
+  REPLY=$(jq -r '.[0].id // empty' <<<$DF_HTTP_BODY)
+  [[ -n $REPLY ]] && return 0
+  [[ $u == <-> ]] || return 2
+  if _gl GET "/users/$u"; then REPLY=$(jq -r '.id // empty' <<<$DF_HTTP_BODY); [[ -n $REPLY ]] && return 0; return 2; fi
+  [[ $DF_HTTP_CODE == 404 ]] && return 2
+  return 1
+}
+
+# _gl_add_people <id> <reviewers|assignees> <names...>: GitLab replaces the whole
+# list, so the people already on the merge request are sent again.
+_gl_add_people() {
+  local id=$1 kind=$2 mr u REPLY; shift 2
   mr=$(_gl_mr $id) || return 1
-  local -a cur=(${(f)"$(jq -r '.reviewers[]' <<<$mr)"}) ids=(${(f)"$(jq -r '.reviewer_ids[]' <<<$mr)"})
+  local -a cur=(${(f)"$(jq -r ".${kind}[]" <<<$mr)"}) ids=(${(f)"$(jq -r ".${kind%s}_ids[]" <<<$mr)"})
   local added=0
   for u; do
-    df_in_list $u $cur && continue
-    _gl GET "/users?username=$(df_urlencode $u)" || return 1
-    uid=$(jq -r '.[0].id // empty' <<<$DF_HTTP_BODY)
-    [[ -n $uid ]] || { df_skip "gitlab: no user '$u'"; continue }
-    ids+=($uid); added=1
+    df_in_list ${u#@} $cur && continue
+    _gl_uid $u; case $? in
+      0) df_in_list $REPLY $ids || { ids+=($REPLY); added=1 } ;;
+      2) df_skip "gitlab: no user '$u' (a username, as after @ in the profile, or a numeric user id)"; DF_SKIPPED+=($u) ;;
+      *) return 1 ;;
+    esac
   done
   (( added )) || return 0
-  _gl_json PUT "/projects/$(_gl_pid)/merge_requests/$id" "$(jq -nc '{reviewer_ids:($ARGS.positional|map(tonumber))}' --args $ids)"
+  _gl_json PUT "/projects/$(_gl_pid)/merge_requests/$id" "$(jq -nc --arg k ${kind%s}_ids '{($k):($ARGS.positional|map(tonumber))}' --args $ids)"
 }
+
+code_add_reviewers() { _gl_add_people $1 reviewers "${@:2}" }
+code_add_assignees() { _gl_add_people $1 assignees "${@:2}" }
 
 # 0 = set to merge when the pipeline succeeds; 2 = would merge now or state unknown.
 code_auto_merge() {

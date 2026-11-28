@@ -6,26 +6,27 @@ source $DF_ROOT/lib/justcode-lib.zsh || exit 1
 
 usage() {
   print -r -- "usage: ship [-n] [-l range|duration] [-d day] [-k ticket] [-t target] [-m title]
-            [-r reviewer,...] [-a | -A] [-D]
+            [-r reviewer,...] [-u assignee,...] [-a | -A] [-D]
   -l  log time: 9-10, 09:30-12:00, 1h30m, 45m
   -d  day for the time log: today (default), yesterday, YYYY-MM-DD, DD.MM.YYYY
   -k  ticket key (default: from the branch name; a bare number uses TICKET_PREFIX)
   -t  target branch (default: the closest of TARGET_BRANCHES and release/*)
   -m  pull request title (also renames an existing one)
   -r  reviewers, comma separated (default: DEFAULT_REVIEWERS)
+  -u  assignees, comma separated (default: DEFAULT_ASSIGNEES)
   -a  enable auto-merge      -A  no auto-merge (overrides a default -a)
   -D  draft: no auto-merge, ticket status untouched
   -n  dry run: read everything, write nothing"
 }
 
 typeset -i opt_a=0 opt_A=0 opt_D=0 explicit_a=0 title_given=0
-log='' day='' key='' target='' title='' reviewers=''
+log='' day='' key='' target='' title='' reviewers='' assignees=''
 parse() {
   local src=$1 o OPTIND=1; shift
-  while getopts ':l:d:k:t:m:r:aADnh' o; do
+  while getopts ':l:d:k:t:m:r:u:aADnh' o; do
     case $o in
       l) log=$OPTARG ;; d) day=$OPTARG ;; k) key=$OPTARG ;; t) target=$OPTARG ;;
-      m) title=$OPTARG title_given=1 ;; r) reviewers=$OPTARG ;;
+      m) title=$OPTARG title_given=1 ;; r) reviewers=$OPTARG ;; u) assignees=$OPTARG ;;
       a) opt_a=1; [[ $src == user ]] && explicit_a=1 ;;
       A) opt_A=1 ;; D) opt_D=1 ;; n) DF_DRY=1 ;;
       h) usage; exit 0 ;;
@@ -164,7 +165,27 @@ else
   new=(${want:|have})
   if (( ! ${#new} )); then df_skip "reviewers: nothing to add"
   elif (( DF_DRY )); then df_dry "request reviewers: ${(j:, :)new}"
-  else code_add_reviewers $id $new && df_ok "reviewers: ${(j:, :)new}" || df_fail "reviewers failed ($(df_last_error))"
+  else
+    # A provider puts the names the host does not know into DF_SKIPPED (and says so with •).
+    DF_SKIPPED=(); code_add_reviewers $id $new; rc=$?; new=(${new:|DF_SKIPPED})
+    (( rc == 0 && ${#new} )) && df_ok "reviewers: ${(j:, :)new}"
+    (( rc != 0 )) && df_fail "reviewers failed ($(df_last_error))"
+  fi
+fi
+
+# ---- 7b. assignees (yourself, usually); a provider without them says so with •
+if df_step_off assignees; then df_skip "assignees skipped"
+else
+  want=(${(s:,:)assignees}); (( ${#want} )) || want=($DEFAULT_ASSIGNEES)
+  have=(${(f)"$(jq -r '.assignees[]?' <<<$pr)"})
+  new=(${want:|have})
+  if (( ! ${#new} )); then (( ${#want} )) && df_skip "assignees: nothing to add"
+  elif (( ! $+functions[code_add_assignees] )); then df_unsupported assignees $CODE_PROVIDER
+  elif (( DF_DRY )); then df_dry "assign: ${(j:, :)new}"
+  else
+    DF_SKIPPED=(); code_add_assignees $id $new; rc=$?; new=(${new:|DF_SKIPPED})
+    (( rc == 0 && ${#new} )) && df_ok "assignees: ${(j:, :)new}"
+    (( rc != 0 && rc != 3 )) && df_fail "assignees failed ($(df_last_error))"
   fi
 fi
 
