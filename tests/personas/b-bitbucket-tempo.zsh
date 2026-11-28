@@ -12,7 +12,7 @@ p_secret justcode-teams-webhook "$MOCK/hooks/teams?sig=fake-secret-teams-b"
 p_config "CODE_PROVIDER=bitbucket
 CODE_API_URL=$MOCK/bitbucket/2.0
 CODE_USER=alice
-DEFAULT_REVIEWERS=(acc-bob)
+DEFAULT_REVIEWERS=(bob)
 TRACKER_PROVIDER=jira-cloud
 TRACKER_URL=$MOCK/jira-cloud
 TRACKER_USER=alice@example.com
@@ -62,6 +62,32 @@ t_has "time list fails: clear message" "$OUT" "cannot read $today's worklogs; no
 t_lacks "time list fails: nothing logged" "$(p_writes)" "/worklogs"
 t_has "a failed step holds back the message" "$OUT" "• message not sent: a step failed"
 p_fail ''
+
+print "bitbucket reviewers and assignees"
+p_mark; p_run ship -r 'bob,Carol White,nobody,557058:erin' -u alice
+put=$(grep '^PUT /bitbucket/2.0/repositories/alice/myapp/pullrequests/7 ' $SHIM_STATE/requests.log | tail -1)
+t_has "a nickname becomes its account id" "$put" '"account_id":"557058:bob"'
+t_has "a display name on the second page of members is found" "$put" '"account_id":"557058:carol"'
+t_has "an account id is sent as it is" "$put" '"account_id":"557058:erin"'
+t_has "an unknown name is a skip" "$OUT" "• bitbucket: no member 'nobody' in the workspace"
+t_has "only the people added are reported" "$OUT" "✓ reviewers: bob, Carol White, 557058:erin"
+t_has "bitbucket has no assignees" "$OUT" "• assignees not supported by bitbucket"
+p_fail has-people
+p_mark; p_run ship -r Carol
+put=$(grep '^PUT /bitbucket/2.0/repositories/alice/myapp/pullrequests/7 ' $SHIM_STATE/requests.log | tail -1)
+t_has "the reviewer already on the PR is sent again" "$put" '"reviewers":[{"account_id":"557058:bob"},{"account_id":"557058:carol"}]'
+p_fail ''
+p_mark; p_run ship -r nobody
+t_lacks "only unknown names: no update sent" "$(p_writes)" "pullrequests/7"
+t_lacks "only unknown names: no ✓ line" "$OUT" "✓ reviewers"
+
+print "tempo cloud without TIME_USER"
+p_mark; p_run env JUSTCODE_SET='TIME_USER=' ship -n -l 10-11
+t_eq "empty TIME_USER: ship -n exits 0" $RC 0
+t_has "empty TIME_USER is read from Jira" "$(<$SHIM_STATE/requests.log)" "GET /jira-cloud/rest/api/3/myself"
+t_has "the account ID from Jira is used for the worklogs" "$(<$SHIM_STATE/requests.log)" "/tempo/4/worklogs/user/acc-alice"
+p_run env JUSTCODE_SET='TIME_USER=' justcode doctor
+t_has "doctor names the account ID it read" "$OUT" "tempo-cloud: account ID acc-alice (from Jira)"
 
 print "tlog and tcheck"
 p_mark; p_run tlog -n ABC-123 10-11

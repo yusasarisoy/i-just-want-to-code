@@ -87,6 +87,18 @@ t_has "new PR (state unknown): auto-merge enabled" "$OUT" "✓ auto-merge enable
 t_has "new PR (state unknown): mutation sent" "$(p_writes)" "POST /github/graphql"
 p_fail ''
 
+print "github team reviewers and assignees"
+p_mark; p_run ship -r 'carol,@acme/mobile' -u alice,mallory
+t_has "users and teams go in one request" "$(grep '^POST /github/repos/alice/myapp/pulls/7/requested_reviewers ' $SHIM_STATE/requests.log | tail -1)" '{"reviewers":["carol"],"team_reviewers":["mobile"]}'
+t_has "reviewers reported" "$OUT" "✓ reviewers: carol, @acme/mobile"
+t_has "assignees go through the issues API" "$(p_writes)" "POST /github/repos/alice/myapp/issues/7/assignees"
+t_has "a login GitHub drops is a skip" "$OUT" "• github: 'mallory' cannot be assigned here"
+t_has "only the assignee GitHub kept is reported" "$OUT" "✓ assignees: alice"
+p_mark; p_run ship -r stranger
+t_has "a reviewer who is no collaborator fails with GitHub's reason" "$OUT" "✗ reviewers failed"
+p_run env JUSTCODE_SET='DEFAULT_ASSIGNEES=alice' ship -n
+t_has "DEFAULT_ASSIGNEES is planned in a dry run" "$OUT" "[dry-run] assign: alice"
+
 print "tickets"
 drafts=$T/drafts.txt
 print -r -- $'Crash on login\nSteps: open the app.\n---8<---\nTypo on the welcome screen\nIt says Welcom.' >$drafts

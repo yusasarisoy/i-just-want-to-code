@@ -19,6 +19,7 @@ MOCK_FAIL_FILE (re-read on every request) or an X-Mock-Fail header:
   preparing-briefly GitLab merge requests are "preparing" with no pipeline for 1 s after the first read
   commit-prs    every commit belongs to pull request 12 (feature/ABC-125-docs)
   no-reviewers-api  GitLab has no merge request reviewers endpoint (older GitLab)
+  has-people    GitLab MR 7 already has reviewer bob and assignee alice; Bitbucket PR 7 reviewer bob
   logged-10     Tempo also lists a 1h ABC-123 worklog at 10:00 (what a first "ship -l 1h" wrote)
 """
 import argparse
@@ -38,6 +39,16 @@ SEEN = {}  # first-seen times, for switches whose answer changes over time
 USER = os.environ.get("MOCK_USER", "alice")
 HOST = "https://git.example.com"
 ISSUES = {"ABC-123": ("Login", "Story"), "ABC-124": ("Crash on start", "Bug"), "ABC-125": ("Update the docs", "Task")}
+
+# The people each host knows. A name outside these is answered the way the real
+# API answers it: GitHub refuses the request, GitLab finds no user, Bitbucket
+# finds no member.
+GH_USERS = {"alice", "bob", "carol", "dave"}
+GH_TEAMS = {"mobile"}  # requested as "acme/mobile"
+GL_USERS = {"alice": 1, "bob": 2, "carol": 3, "dave": 4, "00726953": 53, "00730454": 54}
+BB_MEMBERS = [{"nickname": n, "display_name": d, "account_id": f"557058:{n}"}
+              for n, d in (("alice", "Alice Smith"), ("bob", "Bob Jones"), ("carol", "Carol White"), ("erin", "Erin Black"))]
+CK_TAGS = [{"id": "a1b2c3d4e5f6a1b2c3d4e5f6", "name": "Development"}, {"id": "f6e5d4c3b2a1f6e5d4c3b2a1", "name": "Meeting"}]
 
 
 def iso(epoch):
@@ -59,11 +70,13 @@ def switches(handler):
     return {s.strip() for s in items if s.strip()}
 
 
-def pull(number=7, draft=False, merge_now=False, reviewers=None):
+def pull(number=7, draft=False, merge_now=False, reviewers=None, teams=None, assignees=None):
     return {
         "number": number, "node_id": f"PR_node{number}", "html_url": f"{HOST}/alice/myapp/pull/{number}",
         "title": "Add login screen", "draft": draft, "body": "",
         "requested_reviewers": [{"login": r} for r in (reviewers or [])],
+        "requested_teams": [{"slug": t, "organization": {"login": "acme"}} for t in (teams or [])],
+        "assignees": [{"login": a} for a in (assignees or [])],
         "mergeable_state": "clean" if merge_now else "blocked",
     }
 
@@ -226,7 +239,13 @@ class Handler(BaseHTTPRequestHandler):
                 pr["mergeable_state"] = "unknown"
             return pr
         if rest.endswith("/requested_reviewers"):
-            return 201, pull(reviewers=b.get("reviewers"))
+            users, teams = b.get("reviewers") or [], b.get("team_reviewers") or []
+            if not set(users) <= GH_USERS or not set(teams) <= GH_TEAMS:
+                return 422, {"message": "Reviews may only be requested from collaborators. "
+                                        "One or more of the users or teams you specified is not a collaborator."}
+            return 201, pull(reviewers=users, teams=teams)
+        if re.match(r"^/issues/\d+/assignees$", rest):  # GitHub drops people who cannot be assigned
+            return 201, pull(assignees=[a for a in b.get("assignees", []) if a in GH_USERS])
         if rest.endswith("/labels"):
             return [{"name": n} for n in b.get("labels", [])]
         return None
@@ -236,7 +255,14 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/user":
             return {"username": USER}
         if p == "/users":
-            return [{"id": 2, "username": q.get("username")}]
+            name = q.get("username", "")
+            return [{"id": GL_USERS[name], "username": name}] if name in GL_USERS else []
+        um = re.match(r"^/users/(\d+)$", p)
+        if um:
+            for name, uid in GL_USERS.items():
+                if uid == int(um.group(1)):
+                    return {"id": uid, "username": name}
+            return 404, {"message": "404 User Not Found"}
         mo = re.match(r"^/projects/[^/]+(/.*)?$", p)
         if not mo:
             return None
@@ -262,6 +288,13 @@ class Handler(BaseHTTPRequestHandler):
             return 201, mr(draft=b.get("title", "").startswith("Draft:"))
         if re.match(r"^/merge_requests/\d+(/merge)?$", rest):
             out = mr(merge_now="merge-now" in sw, draft="draft" in sw)
+            if "has-people" in sw:
+                out.update({"reviewers": [{"id": 2, "username": "bob"}], "assignees": [{"id": 1, "username": "alice"}]})
+            if m == "PUT":  # the lists are replaced by what was sent, unknown ids dropped
+                names = {uid: name for name, uid in GL_USERS.items()}
+                for kind in ("reviewer", "assignee"):
+                    if f"{kind}_ids" in b:
+                        out[f"{kind}s"] = [{"id": i, "username": names[i]} for i in b[f"{kind}_ids"] if i in names]
             if "preparing-briefly" in sw and m == "GET":
                 with LOCK:
                     since = SEEN.setdefault("preparing-briefly", time.monotonic())
@@ -283,6 +316,12 @@ class Handler(BaseHTTPRequestHandler):
         p = p.removeprefix("/2.0")
         if p == "/user":
             return {"username": USER, "account_id": "acc-alice"}
+        if re.match(r"^/workspaces/[^/]+/members$", p):  # two pages, to prove the lookup follows "next"
+            page = int(q.get("page", "1"))
+            rows = [{"user": u} for u in BB_MEMBERS]
+            if page == 1:
+                return {"values": rows[:2], "next": "page2"}
+            return {"values": rows[2:]}
         mo = re.match(r"^/repositories/[^/]+/[^/]+(/.*)?$", p)
         if not mo:
             return None
@@ -296,7 +335,16 @@ class Handler(BaseHTTPRequestHandler):
         if rest == "/pullrequests" and m == "POST":
             return 201, bb_pr(draft=bool(b.get("draft")))
         if re.match(r"^/pullrequests/\d+$", rest):
-            return bb_pr(draft="draft" in sw)
+            out = bb_pr(draft="draft" in sw)
+            if "has-people" in sw:
+                out["reviewers"] = [BB_MEMBERS[1]]
+            if m == "PUT" and "reviewers" in b:
+                known = {u["account_id"]: u for u in BB_MEMBERS}
+                bad = [r.get("account_id") for r in b["reviewers"] if r.get("account_id") not in known]
+                if bad:
+                    return 400, {"type": "error", "error": {"message": f"reviewers: {bad[0]} is not a valid user"}}
+                out["reviewers"] = [known[r["account_id"]] for r in b["reviewers"]]
+            return out
         cm = re.match(r"^/commit/([0-9a-f]+)/pullrequests$", rest)
         if cm:
             return commit_pulls(cm.group(1), "bitbucket") if "commit-prs" in sw else {"values": []}
@@ -310,7 +358,9 @@ class Handler(BaseHTTPRequestHandler):
         if mo:
             rest = mo.group(2)
             if rest == "/myself":
-                return {"emailAddress": f"{USER}@example.com", "name": USER, "accountId": "acc-alice"}
+                if kind == "dc":
+                    return {"emailAddress": f"{USER}@example.com", "name": USER, "key": "JIRAUSER10001"}
+                return {"emailAddress": f"{USER}@example.com", "accountId": "acc-alice"}
             if rest.startswith("/project/"):
                 return {"key": rest.split("/")[2]}
             if rest in ("/search/jql", "/search"):
@@ -415,7 +465,7 @@ class Handler(BaseHTTPRequestHandler):
     def r_toggl(self, m, p, q, b, sw):
         p = p.removeprefix("/api/v9")
         if p == "/me":
-            return {"email": f"{USER}@example.com"}
+            return {"email": f"{USER}@example.com", "default_workspace_id": 1}
         if p == "/me/time_entries":
             day = q.get("start_date", "2026-01-05T00:00:00Z")[:10]
             return [{"id": 1, "workspace_id": 1, "start": f"{day}T08:00:00+00:00", "duration": 3600,
@@ -429,7 +479,9 @@ class Handler(BaseHTTPRequestHandler):
     def r_clockify(self, m, p, q, b, sw):
         p = p.removeprefix("/api/v1")
         if p == "/user":
-            return {"id": "user-1", "email": f"{USER}@example.com"}
+            return {"id": "user-1", "email": f"{USER}@example.com", "activeWorkspace": "ws-1", "defaultWorkspace": "ws-1"}
+        if re.match(r"^/workspaces/[^/]+/tags$", p):
+            return CK_TAGS
         if re.match(r"^/workspaces/[^/]+/user/[^/]+/time-entries$", p):
             day = q.get("start", "2026-01-05T00:00:00Z")[:10]
             return [{"id": "e1", "description": "ENG-42 Development", "tagIds": [],

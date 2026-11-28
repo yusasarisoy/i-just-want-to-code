@@ -81,4 +81,55 @@ t_eq "gitlab without the reviewers API: exit 0" $RC 0
 t_has "gitlab without the reviewers API: a skip" "$OUT" "• pending reviewers not supported by gitlab"
 p_fail ''
 
+print "gitlab reviewers and assignees"
+p_mark; p_run ship -r '00726953,3,@dave,nobody,999' -u alice,ghost
+put=$(grep '^PUT /gitlab/api/v4/projects/alice%2Fmyapp/merge_requests/7 ' $SHIM_STATE/requests.log)
+t_has "an employee-number username becomes its user id" "$put" '{"reviewer_ids":[53,3,4]}'
+t_has "the assignee is sent by user id" "$put" '{"assignee_ids":[1]}'
+t_has "an unknown username is a skip" "$OUT" "• gitlab: no user 'nobody'"
+t_has "an unknown numeric id is a skip" "$OUT" "• gitlab: no user '999'"
+t_has "only the reviewers added are reported" "$OUT" "✓ reviewers: 00726953, 3, @dave"
+t_has "only the assignees added are reported" "$OUT" "✓ assignees: alice"
+t_has "an unknown assignee is a skip" "$OUT" "• gitlab: no user 'ghost'"
+p_run env JUSTCODE_SET='DEFAULT_ASSIGNEES=alice' ship -n
+t_has "DEFAULT_ASSIGNEES is planned in a dry run" "$OUT" "[dry-run] assign: alice"
+p_fail has-people
+p_mark; p_run ship -r 00726953 -u alice
+t_has "the reviewers already on the MR are sent again" "$(grep '^PUT /gitlab/api/v4/projects/alice%2Fmyapp/merge_requests/7 ' $SHIM_STATE/requests.log | tail -1)" '{"reviewer_ids":[2,53]}'
+t_lacks "an assignee already on the MR is not sent again" "$(tail -n +$(( P_MARK + 1 )) $SHIM_STATE/requests.log)" "assignee_ids"
+p_fail 500@/users
+p_mark; p_run ship -r bob
+t_has "a failing user lookup is a failure, not a skip" "$OUT" "✗ reviewers failed"
+p_fail ''
+
+print "toggl without TIME_WORKSPACE"
+p_mark; p_run env JUSTCODE_SET='TIME_WORKSPACE=' tlog ENG-42 14-15
+t_eq "empty TIME_WORKSPACE: tlog exits 0" $RC 0
+t_has "the default workspace is used" "$(p_writes)" "POST /toggl/api/v9/workspaces/1/time_entries"
+p_run env JUSTCODE_SET='TIME_WORKSPACE=' justcode doctor
+t_has "doctor names the workspace it read" "$OUT" "toggl: workspace 1 (your default)"
+
+print "clockify by tag name, workspace read from the token"
+clockify() {
+  p_config "CODE_PROVIDER=gitlab
+CODE_API_URL=$MOCK/gitlab/api/v4
+CODE_USER=alice
+TRACKER_PROVIDER=linear
+TRACKER_URL=$MOCK/linear
+TICKET_PROJECT=ENG
+TIME_PROVIDER=clockify
+TIME_URL=$MOCK/clockify/api/v1
+typeset -A TIME_TYPES=( code '$1' meeting f6e5d4c3b2a1f6e5d4c3b2a1 )"
+}
+clockify development
+p_mark; p_run tlog -t code ENG-42 14-15
+t_eq "clockify tag name: tlog exits 0" $RC 0
+t_has "the active workspace is used" "$(p_writes)" "POST /clockify/api/v1/workspaces/ws-1/time-entries"
+t_has "a tag name becomes its id, case ignored" "$(grep '^POST /clockify/api/v1/workspaces/ws-1/time-entries ' $SHIM_STATE/requests.log)" '"tagIds":["a1b2c3d4e5f6a1b2c3d4e5f6"]'
+clockify 'Code review'
+p_mark; p_run tlog -t code ENG-42 15-16
+t_eq "unknown clockify tag: tlog stops" $RC 1
+t_has "unknown clockify tag: clear message" "$OUT" "no Clockify tag 'Code review' in workspace ws-1 (TIME_TYPES[code])"
+t_lacks "unknown clockify tag: nothing logged" "$(p_writes)" "time-entries"
+
 t_done
