@@ -126,12 +126,12 @@ notes=$(df_rn_render "$from" "$title" "$items")
 
 # ---- output and message
 if [[ -n $outfile ]]; then
-  if (( DF_DRY )); then df_dry "write $outfile"; print -r -- "$notes"
-  elif print -r -- "$notes" >|$outfile; then df_ok "wrote $outfile"
+  if (( DF_DRY )); then df_dry "write $outfile"; df_clean "$notes"
+  elif df_clean "$notes" >|$outfile; then df_ok "wrote $outfile"
   else df_fail "cannot write $outfile"
   fi
 else
-  print -r -- "$notes"
+  df_clean "$notes"
 fi
 if [[ -z ${notes//[[:space:]]/} ]]; then df_skip "message: the notes are empty; nothing to send"
 elif (( DF_FAILED )); then df_skip "message not sent: a step failed"

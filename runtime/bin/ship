@@ -233,7 +233,7 @@ if (( DF_FAILED )); then df_skip "message not sent: a step failed"
 else
   msg=$(df_fill "${SHIP_MESSAGE:-"{url}"}" url "$url" title "$title" branch $branch target $target ticket "$key" ticket_url "$turl")
   df_post "$SHIP_POST_TO" "$msg"
-  (( DF_DRY )) || print -r -- "$msg"
+  (( DF_DRY )) || df_clean "$msg"
 fi
 
 # ---- 13. post hook

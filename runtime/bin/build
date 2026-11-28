@@ -118,6 +118,6 @@ fi
 print -r -- "$env $version $bnum" >$out/.uploaded
 df_ok "uploaded $env $version ($bnum)"
 df_post "$BUILD_POST_TO" "$msg" "$html"
-print -r -- "$msg"
+df_clean "$msg"
 df_hook POST
 df_finish

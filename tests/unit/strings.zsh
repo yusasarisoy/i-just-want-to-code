@@ -61,6 +61,10 @@ print "confirmation without a terminal"
 t_eq "a piped yes is not a yes" "$(print y | { df_confirm 'Send?' && print sent || print held })" held
 t_eq "the hint names the way out" "$(df_no_tty_hint 'run again with -y' </dev/null)" " (run again with -y)"
 
+print "server text in the terminal"
+t_eq "escape sequences are dropped" "$(df_clean $'Fix \e]52;c;ZXZpbA==\a login\r')" $'Fix ]52;c;ZXZpbA==\a login'
+t_eq "an output line drops escapes too" "$(df_ok $'\e[2Jtitle' 2>&1)" "✓ [2Jtitle"
+
 print "rejected credentials"
 t_has "401 says the token was rejected" "$(df_http_hint 401)" "the token was rejected"
 t_has "401 points at the connect guide" "$(df_http_hint 401)" "connect.md"

@@ -81,7 +81,7 @@ items=$(df_rpt_lines "$NUDGE_LINE" "$rows")
 mentions=() ; for u in $users; do mentions+=("$mention[$u]"); done
 msg=$(df_fill "$NUDGE_MESSAGE" mentions "${(j: :)mentions}" items "$items" count "$(jq length <<<$waiting)")
 if [[ -z ${msg//[[:space:]]/} ]]; then df_skip "message: NUDGE_MESSAGE is empty; nothing to send"; df_hook POST; df_finish; fi
-print -r -- "$msg"
+df_clean "$msg"
 
 if (( DF_DRY )); then df_post "$NUDGE_POST_TO" "$msg"; df_finish; fi
 if (( ! yes )) && ! df_confirm "Send this message to $NUDGE_POST_TO?"; then

@@ -197,13 +197,15 @@ DF_KEYS=(
 )
 
 # ---------------------------------------------------------------- output
-df_ok()   { print -ru2 -- "✓ $*" }
-df_skip() { print -ru2 -- "• $*" }
-df_fail() { print -ru2 -- "✗ $*"; DF_FAILED=1 }
-df_dry()  { print -ru2 -- "[dry-run] $*" }
-df_info() { print -ru2 -- "  $*" }
+# df_clean <text>: drops ESC and CR, so a title from a server cannot rewrite the terminal or the clipboard.
+df_clean() { local s=${*//$'\e'/}; print -r -- "${s//$'\r'/}" }
+df_ok()   { print -ru2 -- "✓ $(df_clean "$*")" }
+df_skip() { print -ru2 -- "• $(df_clean "$*")" }
+df_fail() { print -ru2 -- "✗ $(df_clean "$*")"; DF_FAILED=1 }
+df_dry()  { print -ru2 -- "[dry-run] $(df_clean "$*")" }
+df_info() { print -ru2 -- "  $(df_clean "$*")" }
 df_die() {
-  print -ru2 -- "✗ $*"
+  print -ru2 -- "✗ $(df_clean "$*")"
   df_notify justcode "${DF_CMD:-justcode}: $*" fail
   exit 1
 }

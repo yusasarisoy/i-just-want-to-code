@@ -142,7 +142,7 @@ msg=$(df_fill "$STANDUP_MESSAGE" day $day label "$label" \
   blockers "$(df_rpt_section "$STANDUP_NONE" "$blocker_lines")")
 if [[ -z ${msg//[[:space:]]/} ]]; then df_skip "message: STANDUP_MESSAGE is empty; nothing to send"
 else
-  print -r -- "$msg"
+  df_clean "$msg"
   if (( DF_FAILED )); then df_skip "message not sent: a step failed"
   elif (( DF_DRY || yes )) || df_confirm "Send this standup to $STANDUP_POST_TO?"; then df_post "$STANDUP_POST_TO" "$msg"
   else df_skip "not confirmed; nothing sent$(df_no_tty_hint 'run again with -y to send it')"
