@@ -64,7 +64,14 @@ Find out without asking: OS and shell; `git remote get-url origin` → code host
   - offer 2 or 3 ready templates from `references/messages.md` (neutral wording, documented placeholders);
   - show a live preview filled with this user's real branch, PR title and ticket key;
   - ask the target as a **multi-select**: clipboard, Slack, Teams, webhook, none.
-- After the rounds, ask all free-text values **once, together** (URLs, account names, project keys, reviewers), each with the detected or guessed default.
+- After the rounds, ask all typed values **once, together** (URLs, account names, project keys, reviewers, assignees), each with the detected or guessed default. The user types every name; never offer a made-up name as a choice.
+- Ask people in the form the host stores them, and say which form:
+  - GitHub: logins, `org/team` for a team reviewer;
+  - GitLab: usernames as after `@` in the profile (an employee number such as `00726953` when that is the username) or numeric user ids;
+  - Bitbucket: nicknames or display names (looked up among the workspace members), or account IDs.
+  - Assignees (GitHub, GitLab): usually the user's own username (`DEFAULT_ASSIGNEES`); Bitbucket has none, so skip the question there.
+- When nudge posts to Slack, ask each reviewer's Slack member ID (profile, ⋮, Copy member ID) for `NUDGE_MENTIONS`, and say that without it `@name` notifies nobody.
+- `TIME_USER` and `TIME_WORKSPACE` are read from the token when left empty; ask them only when the user logs for someone else or another workspace.
 - Never ask for a secret value. Ask only the secret-store entry name and suggest a default (`justcode-code-token`).
 
 Example round 1:

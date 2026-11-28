@@ -13,7 +13,7 @@ The check for every service is the same: `justcode doctor` (one `✓` or `✗` l
 2. Resource owner: the user or organisation that owns the repository; Repository access: only the repositories you ship from.
 3. Repository permissions: **Pull requests: Read and write**, **Contents: Read** (Metadata: Read is added for you). For `SHIP_LABELS`, also **Issues: Read and write**.
 4. An organisation with SAML SSO: after creating it, use Configure SSO on the token and authorise the organisation. An organisation that approves tokens: wait for the approval.
-5. Keys: `CODE_PROVIDER=github`, `CODE_USER=<your login>`; GitHub Enterprise also `CODE_API_URL=https://<host>/api/v3`.
+5. Keys: `CODE_PROVIDER=github`, `CODE_USER=<your login>`; GitHub Enterprise also `CODE_API_URL=https://<host>/api/v3`. Reviewers are logins or `org/team`; `DEFAULT_ASSIGNEES=(<your login>)` assigns your pull requests to you.
 6. Store it under `CODE_TOKEN_SECRET` (default `justcode-code-token`).
 
 Already signed in with the GitHub CLI (`gh auth status`)? `CODE_TOKEN_SECRET=gh` uses that login and needs no token. A classic token with the `repo` scope also works.
@@ -24,16 +24,16 @@ Check: `✓ github: token belongs to <login>` and `✓ github: repository <owner
 1. GitLab (gitlab.com or your own instance), your avatar, Edit profile, **Access tokens** (Personal access tokens), Add new token.
 2. Scope: **`api`**. `read_api` is not enough, ship writes merge requests. Set an expiry date you will remember.
 3. Use a **personal** token. A project or group access token belongs to a bot user, so `CODE_USER` would have to be that bot's name.
-4. Keys: `CODE_PROVIDER=gitlab`, `CODE_USER=<your username>` (the `@name` on your profile, without `@`). A self-hosted GitLab is found from the remote; set `CODE_API_URL=https://<host>/api/v4` only when the API lives elsewhere.
+4. Keys: `CODE_PROVIDER=gitlab`, `CODE_USER=<your username>` (the `@name` on your profile, without `@`; at some companies an employee number such as `00730454`). `DEFAULT_REVIEWERS` and `DEFAULT_ASSIGNEES` take usernames the same way (`DEFAULT_ASSIGNEES=(00730454)` assigns your merge requests to you). A self-hosted GitLab is found from the remote; set `CODE_API_URL=https://<host>/api/v4` only when the API lives elsewhere.
 5. Store it under `CODE_TOKEN_SECRET`.
 
 Check: `✓ gitlab: token belongs to <username>` and `✓ gitlab: project <group>/<name>`. Behind a VPN: list the host in `VPN_HOSTS` (network.md).
 
 ### `bitbucket`
 1. Bitbucket Cloud, settings (cog), Atlassian account settings, Security, **Create API token with scopes**, app Bitbucket.
-2. Scopes: read user, read and write repositories, read and write pull requests (in the token screen: `read:user:bitbucket`, `read:repository:bitbucket`, `read:pullrequest:bitbucket`, `write:pullrequest:bitbucket`).
+2. Scopes: read user, read workspace, read and write repositories, read and write pull requests (in the token screen: `read:user:bitbucket`, `read:workspace:bitbucket`, `read:repository:bitbucket`, `read:pullrequest:bitbucket`, `write:pullrequest:bitbucket`). Reading the workspace lets justcode find reviewers by name.
 3. The secret value is **`<your Atlassian email>:<token>`**, both parts with the colon. An older `username:app-password` value keeps working while Bitbucket still accepts it.
-4. Keys: `CODE_PROVIDER=bitbucket`, `CODE_USER=<your Bitbucket username>`; reviewers in `DEFAULT_REVIEWERS` are account IDs (`{...}`).
+4. Keys: `CODE_PROVIDER=bitbucket`, `CODE_USER=<your Bitbucket username>`; reviewers in `DEFAULT_REVIEWERS` are written as their nickname or display name (`DEFAULT_REVIEWERS=(bob 'Carol Smith')`). Bitbucket pull requests have no assignee.
 
 Check: `✓ bitbucket: token belongs to <username>`.
 
@@ -60,25 +60,23 @@ Check: `✓ jira-cloud: signed in as <email>` and `✓ jira-cloud: project <key>
 
 ### `tempo-cloud`
 1. Jira, Apps, Tempo, Settings, **API integration**, New token; allow viewing and managing worklogs.
-2. Your account ID: open your Jira profile; it is the last part of the address (`.../people/<account id>`).
-3. Keys: `TIME_PROVIDER=tempo-cloud`, `TIME_USER=<account id>`. Jira Cloud must be the tracker too (worklogs need the issue id).
+2. Keys: `TIME_PROVIDER=tempo-cloud`. Jira Cloud must be the tracker too (worklogs need the issue id), and justcode reads your account ID from it, so `TIME_USER` stays empty. To log for another account, set `TIME_USER` to its account ID (the last part of its Jira profile address, `.../people/<account id>`).
 4. Store it under `TIME_TOKEN_SECRET`.
 
-Check: `✓ tempo-cloud: worklogs readable`.
+Check: `✓ tempo-cloud: account ID <id> (from Jira)` and `✓ tempo-cloud: worklogs readable`.
 
 ### `tempo-dc`
 1. The same Jira personal access token as `jira-dc` works; a separate one is fine too.
-2. Your worker key: open `<jira>/rest/api/2/myself` in the browser while signed in; it is the `key` value (`JIRAUSER...`).
-3. Keys: `TIME_PROVIDER=tempo-dc`, `TIME_USER=<worker key>`; `TIME_URL` defaults to `TRACKER_URL`.
+2. Keys: `TIME_PROVIDER=tempo-dc`; `TIME_URL` defaults to `TRACKER_URL`. justcode reads your worker key (`JIRAUSER...`) from the token, so `TIME_USER` stays empty unless you log for another worker.
 
 ### `toggl`
 1. Toggl Track, Profile settings, **API Token** at the bottom of the page.
 2. The secret value is **`<token>:api_token`** (literally the word `api_token` after the colon).
-3. Keys: `TIME_PROVIDER=toggl`, `TIME_WORKSPACE=<workspace id>` (the number in the address of the workspace settings).
+3. Keys: `TIME_PROVIDER=toggl`. `TIME_WORKSPACE` stays empty for your default workspace; for another one, the number in the address of its settings.
 
 ### `clockify`
 1. Clockify, Profile settings (Preferences), **Advanced**, Manage API keys, Generate new.
-2. Keys: `TIME_PROVIDER=clockify`, `TIME_WORKSPACE=<workspace id>` (from the address of the workspace settings), `TIME_USER` empty for yourself.
+2. Keys: `TIME_PROVIDER=clockify`; `TIME_WORKSPACE` and `TIME_USER` stay empty for your active workspace and yourself. `TIME_TYPES` takes tag names as you see them (`typeset -A TIME_TYPES=(code Development meeting Meeting)`).
 
 ## Message targets
 
@@ -90,9 +88,12 @@ Check: `✓ tempo-cloud: worklogs readable`.
 
 Check: `print -r -- "justcode test" | justcode-post slack` posts one real message (do it only when you want that message in the channel).
 
+Mentions: a webhook cannot look people up, so `@bob` arrives as plain text and notifies nobody. For `nudge` to notify, map each reviewer to their Slack member ID: in Slack, their profile, More (`⋮`), **Copy member ID** (`U0123ABC`), then `typeset -A NUDGE_MENTIONS=(bob '<@U0123ABC>')`.
+
 ### `teams`
 1. In the channel: More options (`...`), **Workflows**, the template "Post to a channel when a webhook request is received", finish the steps, copy the URL it shows.
 2. Store that URL under `TEAMS_WEBHOOK_SECRET` and set `TEAMS_PAYLOAD=adaptive-card` (Workflows expect a card). An older Office 365 incoming webhook URL takes `TEAMS_PAYLOAD=text`.
+3. Mentions: a Teams webhook posts names as plain text and notifies nobody; a nudge there reaches people only by being read in the channel.
 
 ### `webhook`
 Any URL that takes a JSON POST (`{"text": ..., "html": ...}`): Discord, Mattermost, Google Chat or your own service. Store the full URL, token included, under `WEBHOOK_SECRET`.

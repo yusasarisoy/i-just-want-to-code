@@ -36,7 +36,7 @@ Columns: **wizard** is the `justcode setup` section that asks the key (`-` = edi
 | key | type | default | wizard | personal | read by | description |
 |---|---|---|---|---|---|---|
 | `<CMD>_DEFAULT_ARGS` | array | `()` | - | | that command | Arguments put in front of every call, e.g. SHIP_DEFAULT_ARGS=(-a) |
-| `<CMD>_SKIP` | array | `()` | - | | that command | Steps to skip: ship description reviewers ci ticket time; standup time commits prs today; release-notes prs tickets |
+| `<CMD>_SKIP` | array | `()` | - | | that command | Steps to skip: ship description reviewers assignees ci ticket time; standup time commits prs today; release-notes prs tickets |
 | `<CMD>_PRE_HOOK` | string | empty | - | | that command | Runs with zsh -c in the repo root before any write; a failure stops the command |
 | `<CMD>_POST_HOOK` | string | empty | - | | that command | Runs with zsh -c in the repo root after success |
 
@@ -53,7 +53,8 @@ Hooks are read only from files you trusted; `JUSTCODE_SET` refuses them.
 | `CODE_TOKEN_SECRET` | secret name | `justcode-code-token` | code | yes | ship | Secret-store entry with the code host token; gh means use the GitHub CLI token |
 | `TARGET_BRANCHES` | array | `(main)` | code | | ship | Candidate target branches; ship picks the closest one (release branches included) |
 | `PROTECTED_BRANCHES` | array of globs | `(main 'release/*')` | - | | ship | ship refuses to run from these branches (and from TARGET_BRANCHES) |
-| `DEFAULT_REVIEWERS` | array | `()` | code | | ship | Reviewers added to every pull request; existing reviewers are kept |
+| `DEFAULT_REVIEWERS` | array | `()` | code | | ship | Reviewers added to every pull request, existing ones kept: GitHub usernames or org/team, GitLab usernames or user ids, Bitbucket nicknames or display names |
+| `DEFAULT_ASSIGNEES` | array | `()` | code | | ship | Assignees added to every pull request (your own username assigns it to you); GitHub and GitLab, Bitbucket has none |
 | `SHIP_LABELS` | array | `()` | - | | ship | Labels added to the pull request |
 | `SHIP_PR_DESCRIPTION` | template | empty | - | | ship | Description set only when the pull request has none; placeholders as in messages.md |
 | `MERGE_METHOD` | enum | `squash` | code | | ship | Auto-merge method: squash, merge or rebase |
@@ -89,12 +90,12 @@ Hooks are read only from files you trusted; `JUSTCODE_SET` refuses them.
 |---|---|---|---|---|---|---|
 | `TIME_PROVIDER` | enum | `none` | time | | ship, tlog, tcheck | tempo-cloud, tempo-dc, toggl, clockify or none |
 | `TIME_URL` | URL | empty | time | | time commands | API base URL override; Tempo DC uses the Jira base URL (default TRACKER_URL) |
-| `TIME_USER` | string | empty | time | yes | time commands | Tempo Cloud account id, Tempo DC worker key or Clockify user id |
+| `TIME_USER` | string | empty | time | yes | time commands | Tempo Cloud account id, Tempo DC worker key or Clockify user id; empty means read from your token |
 | `TIME_TOKEN_SECRET` | secret name | `justcode-time-token` | time | yes | time commands | Secret-store entry with the time tracker token |
-| `TIME_WORKSPACE` | string | empty | time | | time commands | Toggl or Clockify workspace id |
+| `TIME_WORKSPACE` | string | empty | time | | time commands | Toggl or Clockify workspace id; empty means your default workspace |
 | `DAY_TARGET_HOURS` | number | `8` | time | | tlog, tcheck | Hours a workday should reach |
 | `WORK_DAYS` | array | `(1 2 3 4 5)` | - | | tcheck | Workdays, 1 is Monday |
-| `TIME_TYPES` | map | `(code '' meeting '')` | - | | tlog, ship | Short type name to provider value (Tempo attribute value, Toggl tag, Clockify tag id) |
+| `TIME_TYPES` | map | `(code '' meeting '')` | - | | tlog, ship | Short type name to provider value (Tempo attribute value, Toggl tag, Clockify tag name or id) |
 | `TIME_TYPE_ATTRIBUTE` | string | empty | - | | tlog, ship | Tempo work attribute key that holds the type; empty means none |
 | `TLOG_DEFAULT_TYPE` | string | `code` | - | | tlog | Type used when -t is not given |
 | `SHIP_TIME_TYPE` | string | `code` | - | | ship | Type of the time log ship writes |
@@ -200,8 +201,8 @@ Hooks are read only from files you trusted; `JUSTCODE_SET` refuses them.
 | `NUDGE_REPEAT_HOURS` | number | empty | - | | nudge | Optional quiet period: skip a reviewer nudged about the same pull request within this many hours; empty means off |
 | `NUDGE_MESSAGE` | template | `{mentions} these pull requests are waiting for your review:` then `{items}` | - | | nudge | The one message; placeholders mentions items count |
 | `NUDGE_LINE` | template | `- {title} {url} ({reviewers}, waiting {age})` | - | | nudge | One line per pull request; placeholders id title url reviewers age |
-| `NUDGE_MENTION` | template | `@{user}` | - | | nudge | How a reviewer is named; placeholders user name |
-| `NUDGE_MENTIONS` | map | `()` | - | | nudge | Code host user to chat handle, e.g. (bob '<@U123>'); wins over NUDGE_MENTION |
+| `NUDGE_MENTION` | template | `@{user}` | - | | nudge | How a reviewer is named; placeholders user name. Plain text: Slack and Teams notify nobody from it |
+| `NUDGE_MENTIONS` | map | `()` | - | | nudge | Code host user to chat handle, e.g. (bob '<@U0123ABC>') with the Slack member ID; wins over NUDGE_MENTION |
 | `NUDGE_POST_TO` | list | `clipboard` | - | | nudge | Comma list of clipboard, slack, teams, webhook or none |
 
 ## Custom commands

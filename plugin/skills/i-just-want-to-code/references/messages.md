@@ -42,7 +42,7 @@ Ready-made templates (the setup wizard offers these):
 - ticket: `{url}`, `{key}: {title} {url}`
 - standup lines: `- {key} {title} ({duration})`, `- {key}: {comment} ({duration})`; Slack-style headings: `*Yesterday*` … in `STANDUP_MESSAGE`
 - release-notes: `- {key} {title}`, `- [{key}]({url}) {title}`
-- nudge: `@{user}`, `<@{user}>` (map Slack ids with `NUDGE_MENTIONS`)
+- nudge: `@{user}` is plain text that notifies nobody in Slack or Teams; to notify in Slack, map each reviewer to their member ID with `NUDGE_MENTIONS` (connect.md, slack)
 
 ## Targets
 | target | secret | payload |
