@@ -76,7 +76,7 @@ t_eq "release-notes -n sends no writes" "$(p_writes)" ""
 t_has "no tracker is a skip" "$OUT" "• tickets: no tracker configured; 1 key(s) listed with their commit subject"
 t_has "the key keeps its commit subject" "$OUT" "- ABC-200 ABC-200 add the settings screen"
 t_has "ticketless commits are listed" "$OUT" "- Bump the version ("
-p_run release-notes v0.1.0
+p_run release-notes -y v0.1.0
 t_has "notes on the clipboard" "$(<$SHIM_STATE/clipboard)" "### Other"
 
 print "other commands"
