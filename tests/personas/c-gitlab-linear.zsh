@@ -82,19 +82,19 @@ t_has "gitlab without the reviewers API: a skip" "$OUT" "• pending reviewers n
 p_fail ''
 
 print "gitlab reviewers and assignees"
-p_mark; p_run ship -r '01234567,3,@dave,nobody,999' -u alice,ghost
+p_mark; p_run ship -r '12345678,3,@dave,nobody,999' -u alice,ghost
 put=$(grep '^PUT /gitlab/api/v4/projects/alice%2Fmyapp/merge_requests/7 ' $SHIM_STATE/requests.log)
 t_has "an employee-number username becomes its user id" "$put" '{"reviewer_ids":[53,3,4]}'
 t_has "the assignee is sent by user id" "$put" '{"assignee_ids":[1]}'
 t_has "an unknown username is a skip" "$OUT" "• gitlab: no user 'nobody'"
 t_has "an unknown numeric id is a skip" "$OUT" "• gitlab: no user '999'"
-t_has "only the reviewers added are reported" "$OUT" "✓ reviewers: 01234567, 3, @dave"
+t_has "only the reviewers added are reported" "$OUT" "✓ reviewers: 12345678, 3, @dave"
 t_has "only the assignees added are reported" "$OUT" "✓ assignees: alice"
 t_has "an unknown assignee is a skip" "$OUT" "• gitlab: no user 'ghost'"
 p_run env JUSTCODE_SET='DEFAULT_ASSIGNEES=alice' ship -n
 t_has "DEFAULT_ASSIGNEES is planned in a dry run" "$OUT" "[dry-run] assign: alice"
 p_fail has-people
-p_mark; p_run ship -r 01234567 -u alice
+p_mark; p_run ship -r 12345678 -u alice
 t_has "the reviewers already on the MR are sent again" "$(grep '^PUT /gitlab/api/v4/projects/alice%2Fmyapp/merge_requests/7 ' $SHIM_STATE/requests.log | tail -1)" '{"reviewer_ids":[2,53]}'
 t_lacks "an assignee already on the MR is not sent again" "$(tail -n +$(( P_MARK + 1 )) $SHIM_STATE/requests.log)" "assignee_ids"
 p_fail 500@/users

@@ -64,18 +64,18 @@ t_has "a failed step holds back the message" "$OUT" "• message not sent: a ste
 p_fail ''
 
 print "bitbucket reviewers and assignees"
-p_mark; p_run ship -r 'bob,Carol White,nobody,557058:erin' -u alice
+p_mark; p_run ship -r 'bob,Carol White,nobody,12345:erin' -u alice
 put=$(grep '^PUT /bitbucket/2.0/repositories/alice/myapp/pullrequests/7 ' $SHIM_STATE/requests.log | tail -1)
-t_has "a nickname becomes its account id" "$put" '"account_id":"557058:bob"'
-t_has "a display name on the second page of members is found" "$put" '"account_id":"557058:carol"'
-t_has "an account id is sent as it is" "$put" '"account_id":"557058:erin"'
+t_has "a nickname becomes its account id" "$put" '"account_id":"12345:bob"'
+t_has "a display name on the second page of members is found" "$put" '"account_id":"12345:carol"'
+t_has "an account id is sent as it is" "$put" '"account_id":"12345:erin"'
 t_has "an unknown name is a skip" "$OUT" "• bitbucket: no member 'nobody' in the workspace"
-t_has "only the people added are reported" "$OUT" "✓ reviewers: bob, Carol White, 557058:erin"
+t_has "only the people added are reported" "$OUT" "✓ reviewers: bob, Carol White, 12345:erin"
 t_has "bitbucket has no assignees" "$OUT" "• assignees not supported by bitbucket"
 p_fail has-people
 p_mark; p_run ship -r Carol
 put=$(grep '^PUT /bitbucket/2.0/repositories/alice/myapp/pullrequests/7 ' $SHIM_STATE/requests.log | tail -1)
-t_has "the reviewer already on the PR is sent again" "$put" '"reviewers":[{"account_id":"557058:bob"},{"account_id":"557058:carol"}]'
+t_has "the reviewer already on the PR is sent again" "$put" '"reviewers":[{"account_id":"12345:bob"},{"account_id":"12345:carol"}]'
 p_fail ''
 p_mark; p_run ship -r nobody
 t_lacks "only unknown names: no update sent" "$(p_writes)" "pullrequests/7"

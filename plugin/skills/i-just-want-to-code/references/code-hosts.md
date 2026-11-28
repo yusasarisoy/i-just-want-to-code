@@ -39,7 +39,7 @@ Remotes understood: `https://host[:port]/owner/name(.git)`, `git@host:owner/name
 ## Bitbucket Cloud (`bitbucket`)
 - REST 2.0 at `https://api.bitbucket.org/2.0`.
 - Secret value is `username:app-password` or `email:api-token` (basic auth).
-- Reviewers are written as a nickname or display name and looked up among the workspace members (`/workspaces/<workspace>/members`, case ignored); an account ID (`557058:...`, or 24 hex digits on older accounts) is used as it is.
+- Reviewers are written as a nickname or display name and looked up among the workspace members (`/workspaces/<workspace>/members`, case ignored); an account ID (`<number>:<uuid>`, or 24 hex digits on older accounts) is used as it is.
 - Labels, assignees and auto-merge are not supported (•).
 - Pending reviewers are participants with role `REVIEWER` who have not approved or requested changes. Bitbucket keeps no request time, so `since` is when the PR was opened.
 

@@ -45,8 +45,8 @@ ISSUES = {"ABC-123": ("Login", "Story"), "ABC-124": ("Crash on start", "Bug"), "
 # finds no member.
 GH_USERS = {"alice", "bob", "carol", "dave"}
 GH_TEAMS = {"mobile"}  # requested as "acme/mobile"
-GL_USERS = {"alice": 1, "bob": 2, "carol": 3, "dave": 4, "01234567": 53}  # 01234567: an employee number used as the username
-BB_MEMBERS = [{"nickname": n, "display_name": d, "account_id": f"557058:{n}"}
+GL_USERS = {"alice": 1, "bob": 2, "carol": 3, "dave": 4, "12345678": 53}  # 12345678: an employee number used as the username
+BB_MEMBERS = [{"nickname": n, "display_name": d, "account_id": f"12345:{n}"}
               for n, d in (("alice", "Alice Smith"), ("bob", "Bob Jones"), ("carol", "Carol White"), ("erin", "Erin Black"))]
 CK_TAGS = [{"id": "a1b2c3d4e5f6a1b2c3d4e5f6", "name": "Development"}, {"id": "f6e5d4c3b2a1f6e5d4c3b2a1", "name": "Meeting"}]
 
@@ -359,7 +359,7 @@ class Handler(BaseHTTPRequestHandler):
             rest = mo.group(2)
             if rest == "/myself":
                 if kind == "dc":
-                    return {"emailAddress": f"{USER}@example.com", "name": USER, "key": "JIRAUSER10001"}
+                    return {"emailAddress": f"{USER}@example.com", "name": USER, "key": "JIRAUSER12345"}
                 return {"emailAddress": f"{USER}@example.com", "accountId": "acc-alice"}
             if rest.startswith("/project/"):
                 return {"key": rest.split("/")[2]}

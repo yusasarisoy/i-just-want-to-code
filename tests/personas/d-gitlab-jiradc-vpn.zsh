@@ -68,9 +68,9 @@ t_has "doctor checks jira-dc" "$OUT" "jira-dc: signed in as alice"
 p_mark; p_run env JUSTCODE_SET='TIME_USER=' tlog -n ABC-123 10-11
 t_eq "empty TIME_USER: tlog -n exits 0" $RC 0
 t_has "the worker key is read from Jira" "$(tail -n +$(( P_MARK + 1 )) $SHIM_STATE/requests.log)" "GET /jira-dc/rest/api/2/myself"
-t_has "the worker key from Jira is searched" "$(grep '^POST /jira-dc/rest/tempo-timesheets/4/worklogs/search ' $SHIM_STATE/requests.log | tail -1)" "JIRAUSER10001"
+t_has "the worker key from Jira is searched" "$(grep '^POST /jira-dc/rest/tempo-timesheets/4/worklogs/search ' $SHIM_STATE/requests.log | tail -1)" "JIRAUSER12345"
 p_run env JUSTCODE_SET='TIME_USER=' justcode doctor
-t_has "doctor names the worker key it read" "$OUT" "tempo-dc: worker key JIRAUSER10001 (from Jira)"
+t_has "doctor names the worker key it read" "$OUT" "tempo-dc: worker key JIRAUSER12345 (from Jira)"
 
 print "VPN never comes up"
 fakevpn down

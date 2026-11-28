@@ -48,11 +48,10 @@ code_set_draft() {
 }
 
 # _bb_account <name>: REPLY = the account id of a workspace member, matched by
-# nickname or display name (case ignored); an account id ({uuid} or 557058:...)
-# is taken as it is. 0 = found, 2 = no such member, 1 = the request failed.
+# nickname or display name (case ignored); an account id is taken as it is. 0 = found, 2 = no such member, 1 = the request failed.
 _bb_account() {
   local u=${1#@} ws=${$(code_repo_path)%%/*} page=1; REPLY=''
-  # An account id: "557058:<uuid>" today, 24 hex digits on older accounts.
+  # An account id: "<number>:<uuid>" today, 24 hex digits on older accounts.
   [[ $u == *:* || $u == [0-9a-f](#c24) ]] && { REPLY=$u; return 0 }
   # shortcut: reads at most 20 pages of 100 members; a larger workspace needs the account id itself.
   while (( page <= 20 )); do
