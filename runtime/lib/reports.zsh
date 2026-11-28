@@ -128,7 +128,7 @@ df_fill_blocks() {
     (( e > s )) || (( e = s + round ))
     (( s < 0 )) && s=0
     (( e > 1440 )) && e=1440
-    # free parts of [s, e): walk the busy ranges in order
+    # open parts of [s, e): walk the busy ranges in order
     best_s=0 best_e=0 ps=$s
     for bl in ${(f)"$(jq -r '.[] | ((.start|split(":")|(.[0]|tonumber)*60+(.[1]|tonumber))) as $a | "\($a) \($a + (.secs/60|floor))"' <<<$busy | sort -n)"}; do
       bs=${bl% *} be=${bl#* }
