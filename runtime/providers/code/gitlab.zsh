@@ -139,7 +139,7 @@ code_prs_for_commit() {
 
 code_doctor() {
   local who
-  who=$(code_whoami) || { df_fail "gitlab: cannot read the token owner ($DF_HTTP_ERR)"; return 1 }
+  who=$(code_whoami) || { df_fail "gitlab: cannot read the token owner ($(df_last_error))"; return 1 }
   [[ $who == $CODE_USER ]] && df_ok "gitlab: token belongs to $who" ||
     { df_fail "gitlab: token belongs to '$who', CODE_USER is '$CODE_USER'"; return 1 }
   _gl GET "/projects/$(_gl_pid)" && df_ok "gitlab: project $(code_repo_path)" ||

@@ -128,7 +128,7 @@ code_prs_for_commit() {
 
 code_doctor() {
   local who repo
-  who=$(code_whoami) || { df_fail "github: cannot read the token owner ($DF_HTTP_ERR)"; return 1 }
+  who=$(code_whoami) || { df_fail "github: cannot read the token owner ($(df_last_error))"; return 1 }
   [[ $who == $CODE_USER ]] && df_ok "github: token belongs to $who" ||
     { df_fail "github: token belongs to '$who', CODE_USER is '$CODE_USER'"; return 1 }
   repo=$(code_repo_path) || { df_fail "github: cannot parse the $GIT_REMOTE remote; set CODE_REPO"; return 1 }
