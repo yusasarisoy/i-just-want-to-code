@@ -277,8 +277,15 @@ df_apply_set() {
     if [[ $item != *=* || $k != [A-Z][A-Z0-9_]# ]]; then
       print -ru2 -- "✗ JUSTCODE_SET: ignoring '$item' (expected KEY=value)"; continue
     fi
+    # Only justcode settings (and the running command's own <CMD>_* keys): PATH, HOME or DF_* would run other code.
+    if (( ! ${DF_KEYS[(Ie)$k]} )) && [[ $k != ${DF_CMD_KEY}_* ]]; then
+      print -ru2 -- "✗ JUSTCODE_SET: $k is not a justcode setting"; continue
+    fi
     if [[ $k == (*_HOOK|*_CMD|DEPLOY_COMMAND) ]]; then
       print -ru2 -- "✗ JUSTCODE_SET: $k runs code; set it in a config file"; continue
+    fi
+    if [[ $k == *_URL ]]; then
+      print -ru2 -- "✗ JUSTCODE_SET: $k decides where a token is sent; set it in a config file"; continue
     fi
     case ${(tP)k} in
       association*) print -ru2 -- "✗ JUSTCODE_SET: $k is a map; set it in a config file"; continue ;;
@@ -288,11 +295,11 @@ df_apply_set() {
     DF_SET_KEYS[$k]=1
   done
 }
-df_apply_set
 
 # Config key prefix of the running command: deploy-preview -> DEPLOY_PREVIEW.
 DF_CMD_KEY=${${DF_CMD:-justcode}:u}
 DF_CMD_KEY=${DF_CMD_KEY//[^A-Z0-9]/_}
+df_apply_set
 # <CMD>_DEFAULT_ARGS, for: set -- "${DF_DEFAULT_ARGS[@]}" "$@"
 typeset -ga DF_DEFAULT_ARGS
 DF_DEFAULT_ARGS=(${(P)${:-${DF_CMD_KEY}_DEFAULT_ARGS}})

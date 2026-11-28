@@ -153,7 +153,7 @@ Whenever a command prints `✗`, a step fails or the user says a tool "does not 
 ## 7. Contract and safety rules
 
 - Config files are zsh source loaded at the lib's top level. Repo layers and team commands only when trusted; untrusted → one `• <path> is not trusted; review it, then run: justcode trust` line and continue without it.
-- Hooks only from trusted layers; each runs in its own shell in the repo root. `JUSTCODE_SET` refuses hooks, commands, arrays and maps. Config values are never evaluated as code.
+- Hooks only from trusted layers; each runs in its own shell in the repo root. `JUSTCODE_SET` refuses hooks, commands, arrays, maps, `*_URL` keys and anything that is not a justcode setting. Config values are never evaluated as code.
 - Secrets: only through `df_secret <name>`; never in a process argument list (HTTP headers go on stdin); never printed, logged or written. `justcode config` shows only entry names; `justcode doctor` prints the store command, never asks for the value.
 - Dry run (`-n`) does every read and zero writes; each write it would make prints a `[dry-run]` line.
 - Fail closed: a failed tracker search, an unknown account (`CODE_USER` mismatch) or an unreachable host stops the command before any write.

@@ -40,6 +40,10 @@ t_eq "JUSTCODE_SET on an array sets one element" "$(JUSTCODE_SET='TARGET_BRANCHE
 t_eq "JUSTCODE_SET refuses hooks" "$(JUSTCODE_SET='SHIP_PRE_HOOK=touch x' q '"[$SHIP_PRE_HOOK]"')" "[]"
 t_eq "JUSTCODE_SET refuses maps" "$(JUSTCODE_SET='TIME_TYPES=x' q '${TIME_TYPES[code]}')" Dev
 t_eq "JUSTCODE_SET ignores bad items" "$(JUSTCODE_SET='lower=x;;SHIP_LABELS' q '$SHIP_MESSAGE')" local
+t_eq "JUSTCODE_SET cannot change PATH" "$(JUSTCODE_SET='PATH=/evil' q '$PATH')" "$PATH"
+t_eq "JUSTCODE_SET cannot change the runtime root" "$(JUSTCODE_SET='DF_ROOT=/evil' q '$DF_ROOT')" $DF_ROOT
+t_eq "JUSTCODE_SET cannot send a token elsewhere" "$(JUSTCODE_SET='CODE_API_URL=https://evil.example' q '"[$CODE_API_URL]"')" "[]"
+t_eq "JUSTCODE_SET takes the running command's own keys" "$(cd $T/repo && JUSTCODE_SET='DEPLOY_PREVIEW_ENV=qa' DF_ROOT=$DF_ROOT zsh -c "DF_CMD=deploy-preview; source $DF_ROOT/lib/justcode-lib.zsh 2>/dev/null; print -r -- \$DEPLOY_PREVIEW_ENV")" qa
 
 rm -rf $T
 t_done

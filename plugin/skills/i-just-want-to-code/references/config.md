@@ -5,7 +5,7 @@ Config files are zsh source. Layers, later wins:
 1. `~/.config/justcode/config`: personal and global
 2. `<repo>/.justcode`: team, committed, loaded only if trusted (`justcode trust`)
 3. `<repo>/.justcode.local`: personal per repo, git-ignored, also needs trust
-4. `JUSTCODE_SET='KEY=value;KEY2=value'`: one run only; single values only (no arrays, maps, hooks or commands)
+4. `JUSTCODE_SET='KEY=value;KEY2=value'`: one run only; single values of justcode settings only (no arrays, maps, hooks, commands or `*_URL` keys, and nothing outside this list such as `PATH`)
 5. command flags
 
 `<repo>` is the git top level of the current directory, else `REPO_DIR`.
