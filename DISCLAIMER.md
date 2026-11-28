@@ -6,7 +6,7 @@ Please read this before you install or run justcode. By using justcode you accep
 justcode is provided **"as is"**, without warranty of any kind, express or implied, including merchantability, fitness for a particular purpose and non-infringement. The authors and contributors are not liable for any claim, damage or loss arising from its use, including lost data, lost work time, wrong time entries, failed or unintended merges, broken builds, rejected uploads, account suspension or exposed credentials.
 
 ## 2. You are responsible for every action
-justcode acts on your accounts with your tokens. It can push branches, open and change pull requests, enable auto-merge, change ticket status, create tickets, write time entries, upload builds and post messages to your team.
+justcode acts on your accounts with your tokens. It can push branches, open and change pull requests, add reviewers and assignees, enable auto-merge, change ticket status, create tickets, write time entries, upload builds and post messages to your team.
 - Run every command with `-n` (dry run) first and read the output. A dry run shows what justcode *would* do; it cannot guarantee how a remote service will respond to the real call.
 - When Claude runs justcode for you, it asks before every real run. **Your approval is your decision.** Claude can be wrong; review what it proposes as you would review a colleague's change.
 - Check your own organisation's policies before automating time entries, ticket workflows, merges or releases. Some teams require these steps to be done by hand.
@@ -18,7 +18,7 @@ justcode talks to services such as GitHub, GitLab, Bitbucket, Jira, Linear, Temp
 - APIs change. A provider that works today may break after a vendor update. justcode's tests run against a local mock server, not against the real services.
 
 ## 4. Credentials and data
-- Secrets are read only from your OS secret store (macOS Keychain, libsecret on Linux) and are passed to curl on stdin, never on the command line. justcode does not send your data anywhere except the services you configure.
+- Secrets are read only from your OS secret store (macOS Keychain, libsecret on Linux), or for GitHub from the GitHub CLI (`gh auth token`) when you choose it, and are passed to curl on stdin, never on the command line. justcode does not send your data anywhere except the services you configure.
 - You choose which tokens you create and which scopes they get. **Use the narrowest scopes that work**, and revoke tokens you no longer use.
 - Messages you configure (Slack, Teams, webhooks, clipboard) may contain branch names, ticket keys, titles and links. Make sure that is acceptable in the channel you post to.
 - justcode does not collect telemetry.

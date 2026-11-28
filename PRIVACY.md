@@ -6,7 +6,7 @@ i-just-want-to-code (the plugin) and justcode (its shell runtime) collect nothin
 
 - Everything runs on your machine, as you, when you run a command or ask Claude to.
 - Config lives in `~/.config/justcode/` and in the repo files you choose to trust (`.justcode`, `.justcode.local`).
-- Tokens and webhook URLs stay in your OS keychain (macOS Keychain or libsecret). justcode reads them only when a step needs them and never prints, logs or writes them.
+- Tokens and webhook URLs stay in your OS keychain (macOS Keychain or libsecret); a GitHub token can instead come from the GitHub CLI (`gh auth token`) if you choose that. justcode reads them only when a step needs them and never prints, logs or writes them.
 
 ## What leaves your machine
 
@@ -19,7 +19,11 @@ Otherwise, only the requests you configure, sent straight to the services you co
 - your build distribution (TestFlight, Google Play or your own command)
 - your chat (Slack, Teams or a webhook)
 
-Each token goes only to the service it belongs to, in a request header passed on stdin, never on the command line. Every command has `-n` (dry run), which shows what would be sent and sends nothing.
+Each token goes only to the service it belongs to, in a request header passed on stdin, never on the command line.
+
+To turn the names you type into accounts, justcode also reads from those same services: your own account (Jira `/myself`, Toggl `/me`, Clockify `/user`), your Bitbucket workspace's member list, and your Clockify tags. These answers are used only while the command runs and are never written to disk.
+
+Every command has `-n` (dry run), which shows what would be sent and sends nothing.
 
 What those services do with your data is governed by their own privacy policies.
 
