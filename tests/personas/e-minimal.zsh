@@ -36,6 +36,11 @@ t_eq "a branch without commits is refused" $RC 1
 t_has "a branch without commits says why" "$OUT" "nothing to ship: feature/ABC-201-empty has no commits that main does not have"
 t_eq "a branch without commits sends nothing" "$(p_writes)" ""
 git checkout -q feature/ABC-123-login
+print -r -- edit >>login.txt
+print -r -- new >scratch.txt
+p_run ship -n
+t_has "uncommitted files are named before shipping" "$OUT" "• 2 uncommitted or untracked file(s) stay local"
+git checkout -q -- login.txt; rm scratch.txt
 
 p_mark; p_run ship
 t_eq "real ship exits 0" $RC 0

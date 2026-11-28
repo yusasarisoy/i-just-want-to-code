@@ -54,6 +54,8 @@ for p in $PROTECTED_BRANCHES $TARGET_BRANCHES; do
   [[ $branch == ${~p} ]] && df_die "refusing to ship from '$branch' (protected or target branch)"
 done
 [[ -n $CODE_USER ]] || df_die "CODE_USER is not set; justcode only ships as a known account (justcode setup code)"
+dirty=(${(f)"$(git status --porcelain)"})
+(( $#dirty )) && df_skip "$#dirty uncommitted or untracked file(s) stay local; commit them first to ship them"
 R=$GIT_REMOTE
 if [[ -n $key ]]; then key=$(df_ticket_key $key) || df_die "'$key' is not a ticket key (TICKET_KEY_REGEX)"
 else key=$(df_ticket_from_branch $branch)
