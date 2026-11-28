@@ -8,7 +8,8 @@ usage() {
   print -r -- "usage: release-notes [-n] [-y] [-o file] <from-ref> [to-ref]
   collects ticket keys from the commits in from..to (default to: HEAD) and from
   their pull requests, reads title and type from the tracker and groups them by
-  RELEASE_NOTES_GROUPS; commits without a ticket go to $RELEASE_NOTES_NO_TICKET_GROUP
+  RELEASE_NOTES_GROUPS; commits without a ticket go to $RELEASE_NOTES_NO_TICKET_GROUP.
+  {to} in the header is the tag on to-ref, or Unreleased for an untagged HEAD
   -o  write the markdown to <file> (default: stdout)
   -y  send the notes to RELEASE_NOTES_POST_TO without asking
   -n  dry run: print the notes, write and send nothing
@@ -119,7 +120,9 @@ for sha in $shas; do
   line=$(df_rpt_lines "$RELEASE_NOTES_COMMIT_LINE" "[$row]")
   [[ -n $line ]] && items=$(jq -c --arg g "$RELEASE_NOTES_NO_TICKET_GROUP" --arg l "$line" '. + [{group:$g, line:$l}]' <<<$items)
 done
-notes=$(df_rn_render "$from" "$to" "$items")
+title=$to
+[[ $to == HEAD ]] && title=$(git describe --tags --exact-match HEAD 2>/dev/null || print Unreleased)
+notes=$(df_rn_render "$from" "$title" "$items")
 
 # ---- output and message
 if [[ -n $outfile ]]; then

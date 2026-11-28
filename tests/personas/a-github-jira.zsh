@@ -202,6 +202,13 @@ t_has "keys from subject and body, grouped by type" "$OUT" $'### Features\n- ABC
 t_has "a commit without a ticket goes to Other" "$OUT" $'### Other\n- Bump the version ('
 t_has "the header names the release" "$OUT" "## v0.2.0 ("
 t_has "release-notes -n plans the post" "$OUT" "[dry-run] post to clipboard: ## v0.2.0"
+p_run release-notes -n v0.1.0
+t_has "a tagged HEAD is named by its tag" "$OUT" "## v0.2.0 ("
+git checkout -q -b rn-untagged && git commit -q --allow-empty -m "Not released yet"
+p_run release-notes -n v0.1.0
+t_has "an untagged HEAD is Unreleased" "$OUT" "## Unreleased ("
+t_lacks "HEAD is never the release name" "$OUT" "## HEAD"
+git checkout -q - && git branch -q -D rn-untagged
 p_fail commit-prs
 p_run release-notes -n v0.1.0 v0.2.0
 t_has "a pull request's branch gives the ticket" "$OUT" $'### Other\n- ABC-125 Update the docs'
