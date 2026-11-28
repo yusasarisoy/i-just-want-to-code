@@ -136,7 +136,9 @@ t_has "config shows the tracker" "$OUT" "TRACKER_PROVIDER             jira-cloud
 
 print "standup"
 p_secret justcode-time-token fake-secret-tempo-a
-tempo="TIME_PROVIDER=tempo-cloud;TIME_URL=$MOCK/tempo;TIME_USER=acc-alice;STANDUP_POST_TO=slack"
+# JUSTCODE_SET refuses *_URL keys: where a token goes comes only from a config file.
+print -r -- "TIME_URL=$MOCK/tempo" >>$HOME/.config/justcode/config
+tempo="TIME_PROVIDER=tempo-cloud;TIME_USER=acc-alice;STANDUP_POST_TO=slack"
 yday=$(strftime %Y-%m-%d $(( EPOCHSECONDS - 24 * 3600 )))
 GIT_AUTHOR_DATE="$yday 10:00" GIT_COMMITTER_DATE="$yday 10:00" git commit -q --allow-empty -m "Validate the password"
 p_mark; p_run env JUSTCODE_SET="$tempo" standup -n -d $yday -b "Waiting for the API keys"
@@ -169,7 +171,7 @@ now=$(strftime -r '%Y-%m-%d %H:%M' '2026-11-18 12:00')
 for t in 10:05 10:40 11:20 11:50; do
   GIT_AUTHOR_DATE="2026-11-17 $t" GIT_COMMITTER_DATE="2026-11-17 $t" git commit -q --allow-empty -m "Login step $t"
 done
-fill="TIME_PROVIDER=tempo-cloud;TIME_URL=$MOCK/tempo;TIME_USER=acc-alice"
+fill="TIME_PROVIDER=tempo-cloud;TIME_USER=acc-alice"
 p_mark; p_run env JUSTCODE_NOW=$now JUSTCODE_SET="$fill" tcheck --fill -n
 t_eq "tcheck --fill -n exits 0" $RC 0
 t_eq "tcheck --fill -n sends no writes" "$(p_writes)" ""
