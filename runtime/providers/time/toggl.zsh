@@ -1,9 +1,16 @@
 # Time provider: Toggl Track (API v9). Auth: basic, secret value "<api-token>:api_token".
-# TIME_WORKSPACE is the numeric workspace id. Entries are stored in UTC; the
-# description is "<KEY> <comment>" and TIME_TYPES values are tag names.
+# TIME_WORKSPACE is the numeric workspace id; empty means your default workspace.
+# Entries are stored in UTC; the description is "<KEY> <comment>" and TIME_TYPES
+# values are tag names.
 
 _tg() { local m=$1 p=$2; shift 2; df_http "$TIME_TOKEN_SECRET" token-basic $m "${${TIME_URL:-https://api.track.toggl.com/api/v9}%/}$p" "$@" }
 _tg_json() { _tg $1 $2 -H 'Content-Type: application/json' --data-binary "$3" }
+_tg_ws() {
+  [[ -n $TIME_WORKSPACE ]] && return 0
+  _tg GET /me || return 1
+  TIME_WORKSPACE=$(jq -r '.default_workspace_id // empty' <<<$DF_HTTP_BODY)
+  [[ -n $TIME_WORKSPACE ]] || { df_err "Toggl did not say your default workspace; set TIME_WORKSPACE"; return 1 }
+}
 
 _tg_range() {
   local from=$(df_iso_utc $(df_epoch $1)) to=$(df_iso_utc $(df_epoch $(df_add_days $2 1)))
@@ -24,12 +31,14 @@ _tg_body() {
 }
 
 time_list() { _tg_range $1 $1 }
-time_create() { _tg_json POST "/workspaces/$TIME_WORKSPACE/time_entries" "$(_tg_body "$@")" && jq -r .id <<<$DF_HTTP_BODY }
-time_update() { local id=$1; shift; _tg_json PUT "/workspaces/$TIME_WORKSPACE/time_entries/$id" "$(_tg_body "$@")" }
+time_create() { _tg_ws && _tg_json POST "/workspaces/$TIME_WORKSPACE/time_entries" "$(_tg_body "$@")" && jq -r .id <<<$DF_HTTP_BODY }
+time_update() { local id=$1; shift; _tg_ws && _tg_json PUT "/workspaces/$TIME_WORKSPACE/time_entries/$id" "$(_tg_body "$@")" }
 time_day_total() { time_list $1 | df_sum_secs }
 time_week_totals() { _tg_range $1 $2 | df_group_days }
 
 time_doctor() {
-  [[ -n $TIME_WORKSPACE ]] || { df_fail "toggl: TIME_WORKSPACE is not set"; return 1 }
+  local given=$TIME_WORKSPACE
+  _tg_ws || { df_fail "toggl: no workspace ($(df_last_error))"; return 1 }
+  [[ -z $given ]] && df_ok "toggl: workspace $TIME_WORKSPACE (your default)"
   _tg GET /me && df_ok "toggl: signed in as $(jq -r .email <<<$DF_HTTP_BODY)" || { df_fail "toggl: $DF_HTTP_ERR"; return 1 }
 }
