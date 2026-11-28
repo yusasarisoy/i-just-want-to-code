@@ -1,44 +1,25 @@
-<div align="center">
+<p align="center">
+  <img src="assets/banner.png" width="880" alt="i just want to code. justcode does the rest, one command per chore: ship, tpull, tlog, standup, nudge, build">
+</p>
 
-<img src="assets/icon.png" width="112" alt="i-just-want-to-code icon: a smiling face with headphones, in focus mode">
+<p align="center">
+  <a href="#-install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#commands">Commands</a> · <a href="docs/guide.md">Guide</a>
+</p>
 
-# i-just-want-to-code
+Shipping a branch should not take seven tabs. Push, open the PR, add reviewers, assign yourself, move the ticket, log the hour, tell the team: that is one line now.
 
-**You came to write code. justcode does the rest.**
+<p align="center">
+  <img src="assets/ship.png" width="880" alt="ship -a -l 1h in a terminal: signed in as alice, pushed the branch, pull request created, reviewers bob, assignees alice, auto-merge enabled, ticket ABC-123 moved to In Review, 1h logged, message sent to slack">
+</p>
 
-<sub>Pull requests · tickets · timesheets · standups · release notes · builds · team messages</sub>
-
-<br>
-
-[Install](#-install) · [Quick start](#quick-start) · [Commands](#commands) · [Guide](docs/guide.md)
-
-</div>
-
-<br>
-
-Shipping a branch should not take seven tabs. Push, open the PR, add reviewers, move the ticket, log the hour, tell the team: that is one line now.
-
-```console
-$ ship -n -l 9-10 -a
-✓ signed in as alice
-✓ target main
-[dry-run] git push -u origin feature/ABC-123-login
-[dry-run] create pull request feature/ABC-123-login -> main: "Add login screen"
-[dry-run] request reviewers: bob
-[dry-run] enable auto-merge (squash) when checks pass
-[dry-run] move ABC-123: 'In Progress' -> 'In Review'
-[dry-run] log 1h on ABC-123, 2026-11-28 09:00
-[dry-run] post to slack: <new pull request>
-```
-
-`-n` shows the plan and writes nothing. Drop it when the plan looks right.
+Run `ship -n` first: it shows this plan and writes nothing. Drop `-n` when the plan looks right.
 
 <br>
 
 ## Commands
 
 <table>
-<tr><td><code>ship</code></td><td>push, open the PR, request reviewers, move the ticket, log time, tell the team</td></tr>
+<tr><td><code>ship</code></td><td>push, open the PR, request reviewers, assign you, move the ticket, log time, tell the team</td></tr>
 <tr><td><code>tpull</code></td><td>pull without surprises; on divergence it explains rebase vs merge and you pick</td></tr>
 <tr><td><code>tlog</code></td><td>log time in one line: <code>tlog ABC-123 9-10</code></td></tr>
 <tr><td><code>tcheck</code></td><td>see the short days of your week; <code>--fill</code> proposes entries from your commits</td></tr>
