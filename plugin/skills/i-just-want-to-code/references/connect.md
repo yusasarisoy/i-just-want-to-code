@@ -128,6 +128,7 @@ Find the line justcode printed, then do what the right column says. After a fix,
 | `message to teams failed` and `HTTP 400` | payload does not match the URL type | Workflows URL: `TEAMS_PAYLOAD=adaptive-card`; old connector URL: `text` |
 | `unknown <layer> provider '<name>'` | a typo in `*_PROVIDER` | use a name from this file (`tempo-cloud`, not `tempo`) |
 | `• auto-merge not enabled` | GitHub: the PR can merge now, or the repository does not allow auto-merge | enable "Allow auto-merge", or merge by hand |
+| `nothing to ship: ... has no commits` | the branch has no commits beyond its target | commit your work, then `ship` again |
 | `• ... not supported by <provider>` | the service cannot do that step (Bitbucket labels, GitLab before 15.9 reviewers) | nothing to fix; the rest of the command still ran |
 
 Still stuck: run the command again with `-n` and share its output with Claude; it names no secret values, so it is safe to paste.

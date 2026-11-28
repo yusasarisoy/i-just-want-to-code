@@ -30,6 +30,11 @@ t_eq "unreadable token: ship refuses (fail closed)" $RC 1
 git checkout -q main
 p_run ship -n
 t_eq "ship from a target branch is refused" $RC 1
+git checkout -q -b feature/ABC-201-empty
+p_mark; p_run ship -n
+t_eq "a branch without commits is refused" $RC 1
+t_has "a branch without commits says why" "$OUT" "nothing to ship: feature/ABC-201-empty has no commits that main does not have"
+t_eq "a branch without commits sends nothing" "$(p_writes)" ""
 git checkout -q feature/ABC-123-login
 
 p_mark; p_run ship

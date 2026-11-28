@@ -95,6 +95,7 @@ else
   [[ -n $target ]] || df_die "none of TARGET_BRANCHES (${(j:, :)TARGET_BRANCHES}) exists on $R; pass -t"
 fi
 df_ok "target $target"
+(( $(git rev-list --count $R/$target..HEAD) )) || df_die "nothing to ship: $branch has no commits that $target does not have; commit first"
 [[ -n $title ]] || title=$(git log --reverse --format=%s $R/$target..HEAD | head -1)
 [[ -n $title ]] || title=$branch
 turl=''
