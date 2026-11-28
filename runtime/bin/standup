@@ -6,19 +6,20 @@ source $DF_ROOT/lib/justcode-lib.zsh || exit 1
 source $DF_LIB/reports.zsh
 
 usage() {
-  print -r -- "usage: standup [-n] [-d day] [-b blocker]...
+  print -r -- "usage: standup [-n] [-y] [-d day] [-b blocker]...
   -d  the day to report: today, yesterday, YYYY-MM-DD, DD.MM.YYYY
       (default STANDUP_DAY: $STANDUP_DAY)
   -b  a blocker; repeat for more (none given: $STANDUP_NONE)
+  -y  send the message without asking
   -n  dry run: read everything, send nothing
   steps (STANDUP_SKIP): time commits prs today"
 }
 
 set -- "${STANDUP_DEFAULT_ARGS[@]}" "$@"
-day='' blockers=()
-while getopts ':d:b:nh' o; do
+day='' blockers=() yes=0
+while getopts ':d:b:ynh' o; do
   case $o in
-    d) day=$OPTARG ;; b) blockers+=("$OPTARG") ;; n) DF_DRY=1 ;;
+    d) day=$OPTARG ;; b) blockers+=("$OPTARG") ;; y) yes=1 ;; n) DF_DRY=1 ;;
     h) usage; exit 0 ;;
     :) df_die "-$OPTARG needs a value (standup -h)" ;;
     *) df_die "unknown option -$OPTARG (standup -h)" ;;
@@ -143,7 +144,8 @@ if [[ -z ${msg//[[:space:]]/} ]]; then df_skip "message: STANDUP_MESSAGE is empt
 else
   print -r -- "$msg"
   if (( DF_FAILED )); then df_skip "message not sent: a step failed"
-  else df_post "$STANDUP_POST_TO" "$msg"
+  elif (( DF_DRY || yes )) || df_confirm "Send this standup to $STANDUP_POST_TO?"; then df_post "$STANDUP_POST_TO" "$msg"
+  else df_skip "not confirmed; nothing sent$(df_no_tty_hint 'run again with -y to send it')"
   fi
 fi
 

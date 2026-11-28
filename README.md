@@ -203,7 +203,7 @@ For example, `tcheck --fill -n` lists its proposals and the `tlog` calls it woul
 [dry-run] tlog -t code ABC-123 14:30-15:30 2026-11-17 Development
 ```
 
-**10. Run for real** once the dry run looks right: drop `-n`. `tcheck --fill` and `nudge` show what they will do and ask first; `-y` answers yes for you.
+**10. Run for real** once the dry run looks right: drop `-n`. `tcheck --fill`, `standup`, `release-notes` and `nudge` show what they will do and ask first; `-y` answers yes for you.
 
 ## 🛠️ Configure
 

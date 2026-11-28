@@ -84,13 +84,9 @@ if [[ -z ${msg//[[:space:]]/} ]]; then df_skip "message: NUDGE_MESSAGE is empty;
 print -r -- "$msg"
 
 if (( DF_DRY )); then df_post "$NUDGE_POST_TO" "$msg"; df_finish; fi
-if (( ! yes )); then
-  ans=''
-  [[ -t 0 ]] && read -r "ans?Send this message to $NUDGE_POST_TO? [y/N] "
-  if [[ $ans != [yY]* ]]; then
-    df_skip "not confirmed; nothing sent$([[ -t 0 ]] || print -n ' (run again with -y to send it)')"
-    df_finish
-  fi
+if (( ! yes )) && ! df_confirm "Send this message to $NUDGE_POST_TO?"; then
+  df_skip "not confirmed; nothing sent$(df_no_tty_hint 'run again with -y to send it')"
+  df_finish
 fi
 if df_post "$NUDGE_POST_TO" "$msg" && [[ -n $NUDGE_REPEAT_HOURS && -n $stamps ]]; then
   mkdir -p ${stamps:h}

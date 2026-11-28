@@ -157,6 +157,9 @@ t_has "no blockers: the none text" "$OUT" $'Blockers\nnone'
 p_run standup -n -d 2026-02-30
 t_eq "standup: impossible day stops" $RC 1
 p_mark; p_run env JUSTCODE_SET="$tempo" standup -d $yday -b "Waiting for the API keys"
+t_has "standup without -y and a terminal sends nothing" "$OUT" "• not confirmed; nothing sent (run again with -y to send it)"
+t_eq "unconfirmed standup sends no writes" "$(p_writes)" ""
+p_mark; p_run env JUSTCODE_SET="$tempo" standup -y -d $yday -b "Waiting for the API keys"
 t_eq "real standup exits 0" $RC 0
 t_eq "real standup only posts" "$(p_writes)" "POST /hooks/slack"
 t_has "the post carries the message" "$(grep '^POST /hooks/slack' $SHIM_STATE/requests.log | tail -1)" "Waiting for the API keys"
@@ -211,6 +214,10 @@ t_has "an empty range says so" "$OUT" "• message: the notes are empty"
 p_run release-notes -n v9.9.9
 t_eq "unknown ref stops" $RC 1
 p_mark; p_run env JUSTCODE_SET='RELEASE_NOTES_POST_TO=slack' release-notes -o $T/notes.md v0.1.0 v0.2.0
+t_has "release-notes without -y and a terminal sends nothing" "$OUT" "• not confirmed; nothing sent (run again with -y to send them)"
+t_eq "unconfirmed release-notes sends no writes" "$(p_writes)" ""
+t_has "the file is written without -y" "$(<$T/notes.md)" "- ABC-124 Crash on start"
+p_mark; p_run env JUSTCODE_SET='RELEASE_NOTES_POST_TO=slack' release-notes -y -o $T/notes.md v0.1.0 v0.2.0
 t_eq "release-notes -o exits 0" $RC 0
 t_has "notes written to the file" "$(<$T/notes.md)" "- ABC-124 Crash on start"
 t_has "the file is markdown" "$(<$T/notes.md)" "### Fixes"

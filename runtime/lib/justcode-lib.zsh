@@ -667,3 +667,8 @@ df_post() {
   return $bad
 }
 
+# df_confirm <question>: true only for a yes typed at a terminal; without one it never asks.
+df_confirm() { local ans=''; [[ -t 0 ]] && read -r "ans?$1 [y/N] "; [[ $ans == [yY]* ]] }
+# df_no_tty_hint <text>: " (<text>)" when stdin is no terminal, so the skip line says how to send anyway.
+df_no_tty_hint() { [[ -t 0 ]] || print -rn -- " ($1)" }
+

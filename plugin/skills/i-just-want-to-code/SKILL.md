@@ -125,9 +125,9 @@ Contract: `-n` and `-h`; ✓/•/✗ lines; exit 1 if any step failed; safe to r
 - **tpull divergence:** relay justcode's recommendation (rebase or merge) and the reason, and let the user choose.
 - **tlog:** times are local; show the resulting day total from the dry run.
 - **ticket:** dry run resolves every field; show it before creating anything.
-- **standup:** ask for blockers (or none) in one turn, run `standup -n`, show the message and its targets; send with `standup` only after a go for that message.
+- **standup:** ask for blockers (or none) in one turn, run `standup -n`, show the message and its targets; send with `standup -y` (same flags) only after a go for that message.
 - **tcheck --fill:** run `tcheck --fill -n`, show the proposals as a table (day, range, ticket, commits); after an explicit go, `tcheck --fill -y`. If the real run's list would differ from the one approved (new commits or entries), show it again and ask again.
-- **release-notes:** `release-notes -n <from> [to]`, show the markdown; writing a file (`-o`) and sending to `RELEASE_NOTES_POST_TO` need a go.
+- **release-notes:** `release-notes -n <from> [to]`, show the markdown; writing a file (`-o`) and sending to `RELEASE_NOTES_POST_TO` need a go; send with `release-notes -y`.
 - **nudge:** run `nudge -n`, show the exact message, the reviewers and the target; send with `nudge -y` only after an explicit go for that message. Never nudge on the user's behalf unasked.
 - **Read-only lookups** (ticket status, sprint names, field values) may use connected Claude connectors. **Writes always go through the justcode commands.**
 - Reply in the user's language; justcode's own output stays English.

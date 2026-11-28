@@ -98,10 +98,8 @@ if (( DF_DRY )); then
   df_finish
 fi
 if (( ! yes )); then
-  ans=''
-  [[ -t 0 ]] && read -r "ans?Log these ${#plan} entries with tlog? [y/N] "
-  if [[ $ans != [yY]* ]]; then
-    df_skip "fill: not confirmed; nothing logged$([[ -t 0 ]] || print -n ' (run again with -y to log them)')"
+  if ! df_confirm "Log these ${#plan} entries with tlog?"; then
+    df_skip "fill: not confirmed; nothing logged$(df_no_tty_hint 'run again with -y to log them')"
     df_finish
   fi
 fi

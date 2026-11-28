@@ -57,5 +57,9 @@ t_eq "ssh:// remote with port 2222" "$(df_parse_remote ssh://git@git.example.com
 t_no "local path is not a remote" df_parse_remote /srv/repos/myapp.git
 t_eq "provider from host" "$(df_detect_code_provider gitlab.example.com)" gitlab
 
+print "confirmation without a terminal"
+t_eq "a piped yes is not a yes" "$(print y | { df_confirm 'Send?' && print sent || print held })" held
+t_eq "the hint names the way out" "$(df_no_tty_hint 'run again with -y' </dev/null)" " (run again with -y)"
+
 rm -rf $HOME
 t_done

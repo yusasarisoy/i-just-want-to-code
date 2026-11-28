@@ -54,7 +54,7 @@ t_lacks "last-workday is never a Saturday" "$OUT" "(Sat)"
 t_lacks "last-workday is never a Sunday" "$OUT" "(Sun)"
 p_run env JUSTCODE_SET='STANDUP_MESSAGE=' standup -n
 t_has "an emptied message sends nothing" "$OUT" "• message: STANDUP_MESSAGE is empty"
-p_mark; p_run standup -b "Waiting for review"
+p_mark; p_run standup -y -b "Waiting for review"
 t_eq "real standup exits 0" $RC 0
 t_eq "real standup writes nothing remote" "$(p_writes)" ""
 t_ok "the pre hook ran" test -e $T/standup-pre

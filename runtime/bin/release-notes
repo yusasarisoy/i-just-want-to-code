@@ -5,20 +5,21 @@ source $DF_ROOT/lib/justcode-lib.zsh || exit 1
 source $DF_LIB/reports.zsh
 
 usage() {
-  print -r -- "usage: release-notes [-n] [-o file] <from-ref> [to-ref]
+  print -r -- "usage: release-notes [-n] [-y] [-o file] <from-ref> [to-ref]
   collects ticket keys from the commits in from..to (default to: HEAD) and from
   their pull requests, reads title and type from the tracker and groups them by
   RELEASE_NOTES_GROUPS; commits without a ticket go to $RELEASE_NOTES_NO_TICKET_GROUP
   -o  write the markdown to <file> (default: stdout)
+  -y  send the notes to RELEASE_NOTES_POST_TO without asking
   -n  dry run: print the notes, write and send nothing
   steps (RELEASE_NOTES_SKIP): prs tickets"
 }
 
 set -- "${RELEASE_NOTES_DEFAULT_ARGS[@]}" "$@"
-outfile=''
-while getopts ':o:nh' o; do
+outfile='' yes=0
+while getopts ':o:ynh' o; do
   case $o in
-    o) outfile=$OPTARG ;; n) DF_DRY=1 ;;
+    o) outfile=$OPTARG ;; y) yes=1 ;; n) DF_DRY=1 ;;
     h) usage; exit 0 ;;
     :) df_die "-$OPTARG needs a value (release-notes -h)" ;;
     *) df_die "unknown option -$OPTARG (release-notes -h)" ;;
@@ -131,7 +132,8 @@ else
 fi
 if [[ -z ${notes//[[:space:]]/} ]]; then df_skip "message: the notes are empty; nothing to send"
 elif (( DF_FAILED )); then df_skip "message not sent: a step failed"
-else df_post "$RELEASE_NOTES_POST_TO" "$notes"
+elif (( DF_DRY || yes )) || df_confirm "Send these notes to $RELEASE_NOTES_POST_TO?"; then df_post "$RELEASE_NOTES_POST_TO" "$notes"
+else df_skip "not confirmed; nothing sent$(df_no_tty_hint 'run again with -y to send them')"
 fi
 
 df_hook POST
