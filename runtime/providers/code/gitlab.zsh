@@ -60,7 +60,7 @@ code_set_draft() {
 }
 
 # _gl_uid <name>: REPLY = the numeric user id of a username (an employee number
-# like 00726953 is a username too); a number no username matches is tried as a
+# used as the username is a username too); a number no username matches is tried as a
 # user id. 0 = found, 2 = no such user, 1 = the request failed.
 _gl_uid() {
   local u=${1#@}; REPLY=''

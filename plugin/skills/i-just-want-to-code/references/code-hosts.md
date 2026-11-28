@@ -31,7 +31,7 @@ Remotes understood: `https://host[:port]/owner/name(.git)`, `git@host:owner/name
 ## GitLab (`gitlab`)
 - REST v4, gitlab.com or self-hosted (`https://<host>/api/v4`, derived from the remote).
 - Token: personal or project access token with scope `api`, sent as `PRIVATE-TOKEN`.
-- Reviewers and assignees are usernames (the name after `@`; some companies use an employee number such as `00726953`), looked up with `/users?username=`. A number that is no username is tried as a numeric user id (`/users/:id`). GitLab replaces the whole list, so justcode sends the people already on the merge request again.
+- Reviewers and assignees are usernames (the name after `@`; some companies use an employee number), looked up with `/users?username=`. A number that is no username is tried as a numeric user id (`/users/:id`). GitLab replaces the whole list, so justcode sends the people already on the merge request again.
 - Auto-merge is "merge when pipeline succeeds"; a new MR that is still being checked or has no pipeline yet is read again for up to ~8 s; still without a running pipeline, justcode returns 2.
 - Pending reviewers come from `/merge_requests/:iid/reviewers` (state `unreviewed`, GitLab 15.9+); an older GitLab answers 404 and nudge skips with `•`.
 - `CI_NUDGE_JOB`: name of a manual job that ship plays and cancels at once, so a pipeline that would wait on it settles as passed with warnings. Off by default.

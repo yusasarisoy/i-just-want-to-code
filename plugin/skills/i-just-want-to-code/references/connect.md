@@ -24,7 +24,7 @@ Check: `✓ github: token belongs to <login>` and `✓ github: repository <owner
 1. GitLab (gitlab.com or your own instance), your avatar, Edit profile, **Access tokens** (Personal access tokens), Add new token.
 2. Scope: **`api`**. `read_api` is not enough, ship writes merge requests. Set an expiry date you will remember.
 3. Use a **personal** token. A project or group access token belongs to a bot user, so `CODE_USER` would have to be that bot's name.
-4. Keys: `CODE_PROVIDER=gitlab`, `CODE_USER=<your username>` (the `@name` on your profile, without `@`; at some companies an employee number such as `00730454`). `DEFAULT_REVIEWERS` and `DEFAULT_ASSIGNEES` take usernames the same way (`DEFAULT_ASSIGNEES=(00730454)` assigns your merge requests to you). A self-hosted GitLab is found from the remote; set `CODE_API_URL=https://<host>/api/v4` only when the API lives elsewhere.
+4. Keys: `CODE_PROVIDER=gitlab`, `CODE_USER=<your username>` (the `@name` on your profile, without `@`; at some companies an employee number). `DEFAULT_REVIEWERS` and `DEFAULT_ASSIGNEES` take usernames the same way (`DEFAULT_ASSIGNEES=(<your username>)` assigns your merge requests to you). A self-hosted GitLab is found from the remote; set `CODE_API_URL=https://<host>/api/v4` only when the API lives elsewhere.
 5. Store it under `CODE_TOKEN_SECRET`.
 
 Check: `✓ gitlab: token belongs to <username>` and `✓ gitlab: project <group>/<name>`. Behind a VPN: list the host in `VPN_HOSTS` (network.md).
