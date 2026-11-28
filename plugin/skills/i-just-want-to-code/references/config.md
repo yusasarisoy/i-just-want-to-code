@@ -150,7 +150,7 @@ Hooks are read only from files you trusted; `JUSTCODE_SET` refuses them.
 
 | key | type | default | wizard | personal | read by | description |
 |---|---|---|---|---|---|---|
-| `SHIP_MESSAGE` | template | `{url}` | messages | | ship | Message after ship; placeholders url title branch target ticket ticket_url |
+| `SHIP_MESSAGE` | template | `{url}` | messages | | ship | Message after ship; placeholders url title branch target ticket ticket_url. Slack, Teams and webhook get it once per pull request (a run that could not send it sends it next time); the clipboard gets it on every run |
 | `SHIP_POST_TO` | list | `clipboard` | messages | | ship | Comma list of clipboard, slack, teams, webhook or none |
 | `BUILD_MESSAGE` | template | `{env} {version} ({build}) {kind} build uploaded` | messages | | build | Message after an upload; placeholders env version build kind config |
 | `BUILD_POST_TO` | list | `clipboard` | messages | | build | Comma list of clipboard, slack, teams, webhook or none |

@@ -235,11 +235,20 @@ else
   fi
 fi
 
-# ---- 12. message
+# ---- 12. message: the team hears about a pull request once; a run that could not send it sends it next time.
+# The clipboard is not an announcement, so it gets the message on every run.
 if (( DF_FAILED )); then df_skip "message not sent: a step failed"
 else
   msg=$(df_fill "${SHIP_MESSAGE:-"{url}"}" url "$url" title "$title" branch $branch target $target ticket "$key" ticket_url "$turl")
-  df_post "$SHIP_POST_TO" "$msg"
+  targets=(${(s:,:)SHIP_POST_TO// /}) team=(${${(s:,:)SHIP_POST_TO// /}:#(clipboard|none)})
+  announced=$(git rev-parse --git-path justcode/ship-announced)
+  if (( $#team )) && grep -qxF -- "$url" $announced 2>/dev/null; then
+    df_skip "message: $url was already sent to ${(j:, :)team}"
+    targets=(${(M)targets:#clipboard}) team=()
+  fi
+  if (( $#targets )) && df_post "${(j:,:)targets}" "$msg" && (( ! DF_DRY && $#team )); then
+    mkdir -p ${announced:h} && print -r -- "$url" >>$announced
+  fi
   (( DF_DRY )) || df_clean "$msg"
 fi
 

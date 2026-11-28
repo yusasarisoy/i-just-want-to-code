@@ -33,7 +33,8 @@
 - Read every template with `justcode config`; change any of them in your config (`justcode edit global|team|local`) or for one run with `JUSTCODE_SET`.
 - Leave a key unset and the default above is used. Set a standup, release-notes, nudge or tcheck --fill template to empty and that part is left out: `STANDUP_COMMIT_LINE=''` drops commit lines, `RELEASE_NOTES_HEADER=''` drops the title, `NUDGE_MESSAGE=''` sends nothing.
 - Placeholders are filled in one pass, so a value that itself contains `{x}` is never filled again.
-- `standup`, `release-notes` and `nudge` show their message and send only after a yes typed at the terminal, or with `-y`; without a terminal and without `-y` nothing is sent. `release-notes -o` writes its file either way. A message is never blocked from being sent again; `NUDGE_REPEAT_HOURS` is an opt-in quiet period for nudges only.
+- `standup`, `release-notes` and `nudge` show their message and send only after a yes typed at the terminal, or with `-y`; without a terminal and without `-y` nothing is sent. `release-notes -o` writes its file either way. These messages are never blocked from being sent again; `NUDGE_REPEAT_HOURS` is an opt-in quiet period for nudges only.
+- `ship` announces a pull request to Slack, Teams or a webhook once: a later `ship` of the same pull request prints `• message: <url> was already sent to <target>`. If the first send failed, the next `ship` sends it. The clipboard gets the message on every run.
 
 Ready-made templates (the setup wizard offers these):
 - ship: `{url}`, `{title}: {url}`, `Ready for review: {ticket} {title} {url}`

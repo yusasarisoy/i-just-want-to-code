@@ -79,6 +79,8 @@ p_mark; p_run ship -a
 t_eq "would merge immediately: exit 0" $RC 0
 t_has "would merge immediately: skip line" "$OUT" "• auto-merge not enabled: merge state is 'clean'"
 t_lacks "would merge immediately: no merge call" "$(p_writes)" "/graphql"
+t_has "a second ship says the team already heard" "$OUT" "• message: https://git.example.com/alice/myapp/pull/7 was already sent to slack"
+t_lacks "a second ship does not announce again" "$(p_writes)" "/hooks/slack"
 p_fail state-unknown
 p_mark; p_run ship -a
 t_has "new PR (state unknown): auto-merge enabled" "$OUT" "✓ auto-merge enabled"
