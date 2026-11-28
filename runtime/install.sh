@@ -29,7 +29,7 @@ if [[ -d $src/../tests/unit ]]; then
   run mkdir -p $share/selftest
   run cp $src/../tests/unit/*.zsh $src/../tests/lib/assert.zsh $share/selftest/
 fi
-print -r -- "✓ runtime in $share"
+(( dry )) || print -r -- "✓ runtime in $share"
 
 link() {  # link <source> <name>
   local target=$bindir/$2 ans
