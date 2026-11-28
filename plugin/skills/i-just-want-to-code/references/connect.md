@@ -128,6 +128,7 @@ Find the line justcode printed, then do what the right column says. After a fix,
 | `message to teams failed` and `HTTP 400` | payload does not match the URL type | Workflows URL: `TEAMS_PAYLOAD=adaptive-card`; old connector URL: `text` |
 | `unknown <layer> provider '<name>'` | a typo in `*_PROVIDER` | use a name from this file (`tempo-cloud`, not `tempo`) |
 | `• auto-merge not enabled` | GitHub: the PR can merge now, or the repository does not allow auto-merge | enable "Allow auto-merge", or merge by hand |
+| `git push rejected: ... has commits you do not have` | someone (or you, from another machine) pushed to this branch | `tpull`, choose rebase or merge, then `ship` again |
 | `nothing to ship: ... has no commits` | the branch has no commits beyond its target | commit your work, then `ship` again |
 | `• N uncommitted or untracked file(s) stay local` | those changes are not in any commit, so the pull request will not have them | commit them if they belong in it; otherwise ignore the line |
 | `• ... not supported by <provider>` | the service cannot do that step (Bitbucket labels, GitLab before 15.9 reviewers) | nothing to fix; the rest of the command still ran |

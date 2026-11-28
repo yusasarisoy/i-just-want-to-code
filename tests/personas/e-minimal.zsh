@@ -47,6 +47,14 @@ t_eq "real ship exits 0" $RC 0
 t_eq "real ship makes exactly the expected writes" "$(p_writes)" "POST /github/repos/alice/myapp/pulls"
 t_eq "branch pushed to origin" "$(git -C $T/origin.git rev-parse feature/ABC-123-login)" "$(git rev-parse HEAD)"
 t_eq "message on the clipboard" "$(<$SHIM_STATE/clipboard)" "https://git.example.com/alice/myapp/pull/7"
+git clone -q $T/origin.git $T/teammate 2>/dev/null
+(cd $T/teammate && git checkout -q feature/ABC-123-login && git commit -q --allow-empty -m "Teammate change" && git push -q origin feature/ABC-123-login 2>/dev/null)
+git commit -q --allow-empty -m "My change"
+p_mark; p_run ship
+t_eq "a rejected push stops ship" $RC 1
+t_has "a rejected push points at tpull" "$OUT" "git push rejected: origin/feature/ABC-123-login has commits you do not have; run tpull"
+t_eq "a rejected push writes nothing" "$(p_writes)" ""
+git reset -q --hard origin/feature/ABC-123-login
 
 print "standup"
 print -r -- "STANDUP_PRE_HOOK='touch $T/standup-pre'" >>$HOME/.config/justcode/config

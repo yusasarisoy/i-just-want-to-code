@@ -113,7 +113,11 @@ if [[ $(git rev-parse HEAD) == $(git rev-parse -q --verify refs/remotes/$R/$bran
 elif (( DF_DRY )); then
   df_dry "git push -u $R $branch"
 else
-  git push -q -u $R $branch 2>/dev/null && df_ok "pushed $branch" || df_die "git push failed; nothing else was done"
+  if perr=$(git push -q -u $R $branch 2>&1); then df_ok "pushed $branch"
+  elif [[ $perr == *(rejected|non-fast-forward|fetch first)* ]]; then
+    df_die "git push rejected: $R/$branch has commits you do not have; run tpull, then ship again (nothing else was done)"
+  else df_die "git push failed (${${(f)perr}[-1]}); nothing else was done"
+  fi
 fi
 
 pr=$(code_find_pr $branch) || df_die "cannot look up the pull request ($(df_last_error))"
