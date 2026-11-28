@@ -25,7 +25,7 @@
 | `NUDGE_MESSAGE` | `{mentions} {items} {count}` | `{mentions} these pull requests are waiting for your review:` and `{items}` on the next line |
 | `NUDGE_LINE` | `{id} {title} {url} {reviewers} {age}` | `- {title} {url} ({reviewers}, waiting {age})` |
 | `NUDGE_MENTION` | `{user} {name}` | `@{user}` (a `NUDGE_MENTIONS` entry wins) |
-| `TCHECK_FILL_LINE` | `{label} {day} {start} {end} {key} {commits} {duration}` | `{label} {start}-{end} → {key} ({commits} commits)` (shown, not sent) |
+| `TCHECK_FILL_LINE` | `{label} {day} {start} {end} {key} {commits} {commits_text} {duration}` | `{label} {start}-{end} → {key} ({commits_text})` (shown, not sent; `{commits_text}` is `1 commit`, `4 commits`) |
 
 `build -K "ABC-1 ABC-2"` appends one line per ticket key with its link.
 

@@ -110,7 +110,7 @@ Hooks are read only from files you trusted; `JUSTCODE_SET` refuses them.
 | `TCHECK_FILL_TODAY` | 0/1 | `0` | - | | tcheck --fill | 1 also proposes entries for today |
 | `TCHECK_FILL_TYPE` | string | empty | - | | tcheck --fill | Type of the logged entries; empty means TLOG_DEFAULT_TYPE |
 | `TCHECK_FILL_COMMENT` | string | empty | - | | tcheck --fill | Comment of the logged entries; empty means TLOG_DEFAULT_COMMENT |
-| `TCHECK_FILL_LINE` | template | `{label} {start}-{end} → {key} ({commits} commits)` | - | | tcheck --fill | One line per proposal; placeholders label day start end key commits duration |
+| `TCHECK_FILL_LINE` | template | `{label} {start}-{end} → {key} ({commits_text})` | - | | tcheck --fill | One line per proposal; placeholders label day start end key commits commits_text (`1 commit`, `4 commits`) duration |
 
 ## Build
 

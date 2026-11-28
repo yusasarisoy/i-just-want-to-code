@@ -91,7 +91,7 @@ TCHECK_FILL_MIN_MINUTES=30
 TCHECK_FILL_TODAY=0
 TCHECK_FILL_TYPE=''
 TCHECK_FILL_COMMENT=''
-TCHECK_FILL_LINE='{label} {start}-{end} → {key} ({commits} commits)'
+TCHECK_FILL_LINE='{label} {start}-{end} → {key} ({commits_text})'
 
 DEPLOY_PROVIDER=none
 APP_NAME=''

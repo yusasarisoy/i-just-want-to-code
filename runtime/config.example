@@ -82,7 +82,7 @@
 # TCHECK_FILL_TODAY=0                      # 1 = propose for today too
 # TCHECK_FILL_TYPE=''                      # empty = TLOG_DEFAULT_TYPE
 # TCHECK_FILL_COMMENT=''                   # empty = TLOG_DEFAULT_COMMENT
-# TCHECK_FILL_LINE='{label} {start}-{end} → {key} ({commits} commits)'
+# TCHECK_FILL_LINE='{label} {start}-{end} → {key} ({commits_text})'
 
 # ---- build
 # DEPLOY_PROVIDER=none                     # testflight | play | command | none

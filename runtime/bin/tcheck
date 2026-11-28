@@ -88,7 +88,8 @@ df_ok "fill: ${#plan} proposal$( (( ${#plan} == 1 )) || print -n s), $(df_fmt_du
 for p in $plan; do
   f=(${=p})
   line=$(df_fill "$TCHECK_FILL_LINE" label "$DAY_LABELS[$(df_dow $f[1])]" day $f[1] start $(df_min_to_hhmm $f[2]) \
-    end $(df_min_to_hhmm $f[3]) key $f[4] commits $f[5] duration $(df_fmt_duration $(( (f[3] - f[2]) * 60 ))))
+    end $(df_min_to_hhmm $f[3]) key $f[4] commits $f[5] \
+    commits_text "$f[5] commit$( (( f[5] == 1 )) || print -n s)" duration $(df_fmt_duration $(( (f[3] - f[2]) * 60 ))))
   [[ -n $line ]] && df_info "$line"
 done
 
