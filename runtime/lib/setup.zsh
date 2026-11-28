@@ -59,12 +59,8 @@ typeset -gA DF_NEW
 typeset -ga DF_NEW_ORDER
 
 _sa_help() {
-  local f
-  for f in $DF_ROOT/docs/config.md $DF_ROOT/../plugin/skills/i-just-want-to-code/references/config.md; do
-    [[ -r $f ]] || continue
-    local line=$(grep -m1 -F "| \`$1\` |" $f)
-    [[ -n $line ]] && { line=${line%|*}; print -r -- "  ${${line##*|}## }"; return }
-  done
+  local line=$(grep -m1 -F "| \`$1\` |" $(df_doc config.md) 2>/dev/null)
+  [[ -n $line ]] && { line=${line%|*}; print -r -- "  ${${line##*|}## }"; return }
   print -r -- "  (no help for $1)"
 }
 
@@ -165,12 +161,14 @@ _sa_yes() {  # _sa_yes "Question" Y|N
   [[ $REPLY == [yY]* ]]
 }
 
-# Asks for a secret entry name and offers to store it; never sees the value.
+# _sa_secret <key> <label> <provider>: asks for a secret entry name, says where the value
+# comes from (the <provider> section of connect.md) and offers to store it; never sees the value.
 _sa_secret() {
   local k=$1
   _sa_text $k "$2: name of the secret-store entry"
   local name=${(P)k} cmd=$(df_secret_store_cmd ${(P)k})
   if df_secret_exists $name; then print -r -- "  ✓ $name is already stored"; return; fi
+  print -r -- "  how to create it: section \`$3\` of $(df_doc connect.md)"
   print -r -- "  store it with: $cmd"
   if _sa_yes "  Run that now? The OS asks for the value; justcode never sees it." N; then
     if [[ $DF_OS == macos ]]; then security add-generic-password -a "$USER" -s "$name" -w
@@ -223,7 +221,7 @@ _ss_code() {
   [[ $CODE_PROVIDER != $DET_CODE ]] && api=''
   _sa_text CODE_API_URL "API URL (empty = derive from the remote)" "$api"
   _sa_text CODE_USER "Your account name on the code host (the token must belong to it)"
-  _sa_secret CODE_TOKEN_SECRET "Code host token"
+  _sa_secret CODE_TOKEN_SECRET "Code host token" $CODE_PROVIDER
   _sa_list TARGET_BRANCHES "Target branches"
   _sa_list DEFAULT_REVIEWERS "Default reviewers"
   _sa_choice MERGE_METHOD "Merge method for auto-merge" '' squash merge rebase
@@ -236,7 +234,7 @@ _ss_tracker() {
   [[ $TRACKER_PROVIDER == linear ]] && def=https://api.linear.app
   _sa_text TRACKER_URL "Tracker URL" "$def"
   [[ $TRACKER_PROVIDER == jira-cloud ]] && _sa_text TRACKER_USER "Your Atlassian account email"
-  _sa_secret TRACKER_TOKEN_SECRET "Tracker token"
+  _sa_secret TRACKER_TOKEN_SECRET "Tracker token" $TRACKER_PROVIDER
   _sa_text TICKET_PROJECT "Project or team key for new tickets" "$DET_PREFIX"
   _sa_text TICKET_PREFIX "Prefix for bare ticket numbers" "$DET_PREFIX"
   _sa_text STATUS_ON_SHIP "Status to move a ticket to on ship"
@@ -251,7 +249,7 @@ _ss_time() {
     tempo-dc) _sa_text TIME_USER "Your Tempo worker key" ;;
     clockify) _sa_text TIME_USER "Your Clockify user id (empty = token owner)" ;;
   esac
-  _sa_secret TIME_TOKEN_SECRET "Time tracker token"
+  _sa_secret TIME_TOKEN_SECRET "Time tracker token" $TIME_PROVIDER
   [[ $TIME_PROVIDER == (toggl|clockify) ]] && _sa_text TIME_WORKSPACE "Workspace id"
   _sa_text DAY_TARGET_HOURS "Hours per workday"
 }
@@ -270,7 +268,7 @@ _ss_build() {
       _sa_text GRADLE_TASK_PATTERN "Gradle task pattern ({Env} {env} {config})"
       _sa_text PLAY_PACKAGE "Application id"
       _sa_text PLAY_TRACK "Play track"
-      _sa_secret PLAY_JSON_KEY_SECRET "Play service account JSON" ;;
+      _sa_secret PLAY_JSON_KEY_SECRET "Play service account JSON" play ;;
     command) _sa_text DEPLOY_COMMAND "Build-and-upload command" ;;
   esac
   _sa_text BUILD_OUTPUT_DIR "Folder for build logs"
@@ -320,12 +318,12 @@ _ss_messages() {
   _sa_template TICKET_MESSAGE ticket '{url}' '{key}: {title} {url}'
   _sa_multi TICKET_POST_TO "Where do new ticket links go?" clipboard slack teams webhook none
   local all=",$SHIP_POST_TO,$BUILD_POST_TO,$TICKET_POST_TO,"
-  [[ $all == *,slack,* ]] && _sa_secret SLACK_WEBHOOK_SECRET "Slack webhook URL"
+  [[ $all == *,slack,* ]] && _sa_secret SLACK_WEBHOOK_SECRET "Slack webhook URL" slack
   if [[ $all == *,teams,* ]]; then
-    _sa_secret TEAMS_WEBHOOK_SECRET "Teams webhook URL"
+    _sa_secret TEAMS_WEBHOOK_SECRET "Teams webhook URL" teams
     _sa_choice TEAMS_PAYLOAD "Teams payload" '' text adaptive-card
   fi
-  [[ $all == *,webhook,* ]] && _sa_secret WEBHOOK_SECRET "Webhook URL"
+  [[ $all == *,webhook,* ]] && _sa_secret WEBHOOK_SECRET "Webhook URL" webhook
 }
 
 # ---------------------------------------------------------------- main

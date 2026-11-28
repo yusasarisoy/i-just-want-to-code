@@ -571,8 +571,25 @@ df_http() {
     return 1
   fi
   [[ $DF_HTTP_CODE == 2[0-9][0-9] ]] && return 0
-  df_err "HTTP $DF_HTTP_CODE$(df_http_message)"
+  df_err "HTTP $DF_HTTP_CODE$(df_http_message)$(df_http_hint $DF_HTTP_CODE)"
   return 1
+}
+
+# df_http_hint <code>: what to do about a rejected credential, pointing at connect.md.
+df_http_hint() {
+  case $1 in
+    401) print -rn -- "; the token was rejected (wrong, expired or revoked): create a new one and store it again, steps in $(df_doc connect.md)" ;;
+    403) print -rn -- "; the token works but lacks a permission or access to this project: $(df_doc connect.md) lists what it needs" ;;
+  esac
+}
+
+# df_doc <file>: path of a reference doc, installed copy first, then the repository's.
+df_doc() {
+  local f
+  for f in $DF_ROOT/docs/$1 ${DF_ROOT:h}/plugin/skills/i-just-want-to-code/references/$1; do
+    [[ -r $f ]] && { print -r -- $f; return }
+  done
+  print -r -- "references/$1"
 }
 
 # POSTs that only read: GraphQL queries and search endpoints.

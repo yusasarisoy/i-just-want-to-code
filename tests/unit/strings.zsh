@@ -61,5 +61,12 @@ print "confirmation without a terminal"
 t_eq "a piped yes is not a yes" "$(print y | { df_confirm 'Send?' && print sent || print held })" held
 t_eq "the hint names the way out" "$(df_no_tty_hint 'run again with -y' </dev/null)" " (run again with -y)"
 
+print "rejected credentials"
+t_has "401 says the token was rejected" "$(df_http_hint 401)" "the token was rejected"
+t_has "401 points at the connect guide" "$(df_http_hint 401)" "connect.md"
+t_has "403 says a permission is missing" "$(df_http_hint 403)" "lacks a permission"
+t_eq "other codes get no hint" "$(df_http_hint 500)" ""
+t_ok "the connect guide exists where df_doc points" test -r "$(df_doc connect.md)"
+
 rm -rf $HOME
 t_done

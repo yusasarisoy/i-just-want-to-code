@@ -83,13 +83,18 @@ Before writing anything show, in one message: the files to create or change; the
 
 The user can also run `justcode setup` in a terminal (same questions, no Claude) and `justcode setup <section>` later.
 
-### 2.5 Secrets
-For each missing secret, show the user the store command that `justcode doctor` prints for their OS and let them run it themselves; the OS keychain prompts for the value.
+### 2.5 Connect every tool
+Walk the user through each chosen service **one at a time**, never as a list of links to read alone. For each, from its section in `references/connect.md`:
+1. say where to create the credential and what it needs (the clicks, the scopes or permissions, the value's exact shape such as `email:token`);
+2. show the store command that `justcode doctor` prints for their OS and let them run it themselves; the OS keychain prompts for the value;
+3. run `justcode doctor` and read that service's line; on a `✗`, look it up in connect.md "When something fails", tell the user the one thing to change, and check again before moving on.
+
+A service is connected only when its doctor line is `✓` and its first `-n` run shows no `✗`. A message target (Slack, Teams, webhook) is proven only by a real message: offer `print -r -- "justcode test" | justcode-post <target>` and send it only on a yes.
 
 `CODE_TOKEN_SECRET=gh` reuses the GitHub CLI login. Never read, echo or store the value yourself.
 
 ### 2.6 Verify
-Run `justcode doctor`, then every chosen command with `-n` (`ship -n`, `tpull -n`, `tlog -n ABC-1 9-10`, `tcheck --fill -n`, `ticket -n -t Task draft.md`, `standup -n`, `release-notes -n <last-tag>`, `nudge -n`, `build -n test`). Show a table: command, result (✓/•/✗), what to fix. Fix config problems before finishing.
+Run `justcode doctor`, then every chosen command with `-n` (`ship -n`, `tpull -n`, `tlog -n ABC-1 9-10`, `tcheck --fill -n`, `ticket -n -t Task draft.md`, `standup -n`, `release-notes -n <last-tag>`, `nudge -n`, `build -n test`). Show a table: service or command, result (✓/•/✗), what to fix. Fix every `✗` with the user (§5.1) before finishing; never end setup with a service left unconnected without saying which one and why.
 
 ### 2.7 Team config exists
 If a trusted or untrusted `.justcode` is already in the repo: ask only for personal keys. Tell the user to review the file and run `justcode trust` themselves; never trust a file on their behalf.
@@ -132,7 +137,13 @@ Contract: `-n` and `-h`; ✓/•/✗ lines; exit 1 if any step failed; safe to r
 - **Read-only lookups** (ticket status, sprint names, field values) may use connected Claude connectors. **Writes always go through the justcode commands.**
 - Reply in the user's language; justcode's own output stays English.
 
-## 6. Changing things
+### 5.1 When something fails
+Whenever a command prints `✗`, a step fails or the user says a tool "does not work", help until it works; never answer with the error alone.
+1. Quote the `✗` line, then run `justcode doctor` to see whether a connection is the cause.
+2. Look the line up in `references/connect.md` "When something fails" and the service's section there; say in plain words what is wrong and the one thing to change (a scope, a key, the store command, `vpn up`).
+3. Config fixes: show the change and apply it on a yes (`justcode setup <section>` or the config file). Credentials: the user creates and stores them; you show the clicks and the command.
+4. Check again: `justcode doctor`, then the same command with `-n`. Repeat until the line is `✓`.
+5. If the cause is outside justcode (an admin must approve the app, IT must install a certificate, the service is down), say exactly who has to do what, and what still works meanwhile.
 
 - **A value** (reviewer, template, status name) → set the key in the right layer: personal → global or `.justcode.local`; shared with the team → `.justcode` (then everyone runs `justcode trust`). `justcode setup <section>` or `justcode edit global|team|local`.
 - **A tool** (Jira → Linear, Slack → Teams) → change the `*_PROVIDER` key; nothing else changes.

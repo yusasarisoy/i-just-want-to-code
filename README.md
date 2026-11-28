@@ -156,6 +156,8 @@ secret-tool store --label=justcode-code-token service justcode-code-token   # Li
 
 With GitHub you can skip this and reuse the GitHub CLI login: `CODE_TOKEN_SECRET=gh`.
 
+Where each token or webhook comes from (GitHub, GitLab, Bitbucket, Jira, Linear, Tempo, Toggl, Clockify, Slack, Teams, Play), what it needs, and what every `✗` line means: [`references/connect.md`](plugin/skills/i-just-want-to-code/references/connect.md).
+
 **6. Add your own settings.** Every behaviour is a key in [`references/config.md`](plugin/skills/i-just-want-to-code/references/config.md). For example a time tracker, where standup and nudge messages go, and how long a review may wait:
 
 ```bash
